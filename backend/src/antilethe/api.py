@@ -27,6 +27,7 @@ from .diffing import word_diff
 from .ingest import store
 from .models import (
     ComparePayload,
+    DayLeaves,
     Event,
     Health,
     Index,
@@ -382,6 +383,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             '{"entry":' + to_json(entry) + ',"proof":' + (to_json(proof) if proof else "null") + "}"
         )
         return Response(content=body, media_type="application/json")
+
+    @app.get("/api/v1/ledger/{day}/leaves", response_model=DayLeaves)
+    def ledger_day_leaves(day: str, conn: Conn) -> Response:
+        """Every leaf of one day's tree, as the static export writes it."""
+        known = conn.execute("SELECT 1 FROM ledger WHERE day = ?", (day,)).fetchone()
+        if known is None:
+            raise HTTPException(status_code=404, detail=f"no ledger entry for {day}")
+        return Response(
+            content=to_json(pipeline.build_day_leaves(conn, day)), media_type="application/json"
+        )
 
     return app
 

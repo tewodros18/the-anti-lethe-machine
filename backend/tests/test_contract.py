@@ -27,6 +27,7 @@ from antilethe.config import Settings
 from antilethe.export import export_dataset
 from antilethe.models import (
     Changepoint,
+    DayLeaves,
     Decomposition,
     GapSummary,
     Index,
@@ -66,6 +67,7 @@ PAIRS: list[tuple[type[BaseModel], str]] = [
     (SnapshotShard, "SnapshotShard"),
     (Manifest, "Manifest"),
     (LedgerDay, "LedgerDay"),
+    (DayLeaves, "DayLeaves"),
     (Changepoint, "Changepoint"),
     (WithinStat, "WithinStat"),
 ]
@@ -152,6 +154,28 @@ def test_exported_shards_validate(
         assert not errors, f"{path.name}: {[e.message for e in errors[:3]]}"
 
 
+def test_exported_day_leaves_rebuild_every_published_root(
+    populated: sqlite3.Connection, tmp_path: Path, settings: Settings
+) -> None:
+    """What the browser's Verify button does, done here for every day."""
+    from antilethe.ledger import merkle_root
+
+    out = tmp_path / "data"
+    export_dataset(populated, out, method="cosine_bow", settings=settings)
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["ledger"]
+
+    validator = _validator(DayLeaves)
+    for entry in manifest["ledger"]:
+        name = f"ledger/{entry['day']}.json"
+        payload = json.loads((out / name).read_text(encoding="utf-8"))
+        assert not list(validator.iter_errors(payload)), name
+        assert payload["leaves"] == sorted(payload["leaves"])
+        assert len(payload["leaves"]) == entry["row_count"]
+        assert merkle_root(payload["leaves"]) == entry["merkle_root"]
+        assert name in manifest["shard_bytes"]
+
+
 def test_export_writes_the_expected_files(
     populated: sqlite3.Connection, tmp_path: Path, settings: Settings
 ) -> None:
@@ -175,6 +199,7 @@ def test_export_can_skip_snapshots(
     )
     assert report.shards == 0
     assert not (out / "snapshots").exists()
+    assert not (out / "ledger").exists()
 
 
 def test_exported_index_round_trips_through_the_model(

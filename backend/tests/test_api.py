@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from antilethe import ledger
 from antilethe.analysis import pipeline
 from antilethe.api import create_app
 from antilethe.config import Settings
@@ -268,6 +269,18 @@ def test_ledger_entry_and_proof(client: TestClient, populated: sqlite3.Connectio
 
 def test_ledger_unknown_day_is_404(client: TestClient) -> None:
     assert client.get("/api/v1/ledger/1999-01-01").status_code == 404
+
+
+def test_ledger_leaves_rebuild_the_day_root(client: TestClient) -> None:
+    entry = client.get(f"/api/v1/ledger/{DAYS[0]}").json()["entry"]
+    leaves = client.get(f"/api/v1/ledger/{DAYS[0]}/leaves").json()
+    assert leaves["day"] == DAYS[0]
+    assert len(leaves["leaves"]) == entry["row_count"]
+    assert ledger.merkle_root(leaves["leaves"]) == entry["merkle_root"]
+
+
+def test_ledger_leaves_unknown_day_is_404(client: TestClient) -> None:
+    assert client.get("/api/v1/ledger/1999-01-01/leaves").status_code == 404
 
 
 def test_ledger_unknown_hash_is_404(client: TestClient) -> None:

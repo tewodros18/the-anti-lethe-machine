@@ -15,7 +15,7 @@
 
 import { base } from '$app/paths';
 import { PUBLIC_API_BASE } from '$env/static/public';
-import type { Index, Manifest, SnapshotShard } from './types';
+import type { DayLeaves, Index, Manifest, SnapshotShard } from './types';
 
 /** Thrown when a shard is absent or fails validation. */
 export class DatasetError extends Error {
@@ -151,6 +151,27 @@ export async function loadMethodIndex(method: string): Promise<Index> {
 export async function loadManifest(): Promise<Manifest> {
 	const url = usingApi ? apiUrl('manifest') : dataUrl('manifest.json');
 	return validateManifest(await getJson(url, 'The build manifest'));
+}
+
+export function validateDayLeaves(payload: unknown, day: string): DayLeaves {
+	const where = `ledger/${day}.json`;
+	const root = requireObject(payload, where);
+	if (root.day !== day) {
+		throw new DatasetError(`${where} is for day ${String(root.day)}, not ${day}.`);
+	}
+	const leaves = requireArray(root.leaves, `${where} "leaves"`);
+	for (const leaf of leaves) {
+		if (typeof leaf !== 'string' || !/^[0-9a-f]{64}$/.test(leaf)) {
+			throw new DatasetError(`${where} holds a leaf that is not a SHA-256 hex digest.`);
+		}
+	}
+	return root as unknown as DayLeaves;
+}
+
+/** Every leaf of one day's Merkle tree, for rebuilding its root in the browser. */
+export async function loadDayLeaves(day: string): Promise<DayLeaves> {
+	const url = usingApi ? apiUrl(`ledger/${day}/leaves`) : dataUrl(`ledger/${day}.json`);
+	return validateDayLeaves(await getJson(url, `The ledger leaves for ${day}`), day);
 }
 
 export async function loadShard(slug: string): Promise<SnapshotShard> {

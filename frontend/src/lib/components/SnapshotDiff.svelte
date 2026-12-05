@@ -11,6 +11,7 @@
 -->
 <script lang="ts">
 	import DiffText from './DiffText.svelte';
+	import VerifyAnswer from './VerifyAnswer.svelte';
 	import { changeFraction, wordDiff } from '$lib/data/diff';
 	import { EM_DASH, fmt, fmtInt, fmtMs, fmtPct, longDay } from '$lib/data/format';
 	import type { LedgerDay, Snapshot, Stratum } from '$lib/data/types';
@@ -29,6 +30,13 @@
 	let { questionText, modelId, dayA, dayB, a, b, ledger = {} }: Props = $props();
 
 	const tokens = $derived(wordDiff(a?.text ?? '', b?.text ?? ''));
+
+	/** The ledger entry before `day`'s, which `day`'s entry should name as its prev_root. */
+	const ledgerDays = $derived(Object.keys(ledger).sort());
+	function previousEntry(day: string): LedgerDay | null {
+		const i = ledgerDays.indexOf(day);
+		return i > 0 ? (ledger[ledgerDays[i - 1]] ?? null) : null;
+	}
 	const changed = $derived(changeFraction(tokens));
 
 	const identical = $derived(a !== null && b !== null && a.sha256 === b.sha256);
@@ -108,11 +116,11 @@
 {#if ledger[dayA] || ledger[dayB]}
 	<p class="verify">
 		Each day's root is the Merkle root over the sorted SHA-256 of every answer archived that day,
-		chained to the previous day's root. The hash shown in each pane is one of those leaves. To check
-		a day yourself, restore the archive from the release and run
-		<code>antilethe verify --day {dayA}</code>: it recomputes the root from the stored rows and
-		exits non-zero if anything was altered. The ledger proves a record has not changed since it was
-		fetched; it cannot prove which model produced it.
+		chained to the previous day's root. The hash shown in each pane is one of those leaves.
+		<strong>Verify in this browser</strong> downloads that day's leaves and rebuilds the root on
+		your machine with the browser's own SHA-256. To check every row of a day, restore the archive
+		from the release and run <code>antilethe verify --day {dayA}</code>. The ledger proves a record
+		has not changed since it was fetched; it cannot prove which model produced it.
 	</p>
 {/if}
 
@@ -181,6 +189,16 @@
 							<dt>Day's Merkle root, {fmtInt(ledger[pane.day]?.row_count ?? null)} leaves</dt>
 							<dd class="hash">{ledger[pane.day]?.merkle_root}</dd>
 						</div>
+						{#if pane.snap}
+							<!-- Keyed by day and hash so a result never outlives its answer. -->
+							{#key `${pane.day}:${pane.snap.sha256}`}
+								<VerifyAnswer
+									snap={pane.snap}
+									entry={ledger[pane.day]}
+									previous={previousEntry(pane.day)}
+								/>
+							{/key}
+						{/if}
 					{/if}
 				</dl>
 			</header>

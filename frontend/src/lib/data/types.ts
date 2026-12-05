@@ -231,6 +231,13 @@ export interface LedgerDay {
 	prev_root: string | null;
 }
 
+/** `ledger/{day}.json`: every leaf of one day's Merkle tree, sorted, duplicates kept. */
+export interface DayLeaves {
+	schema_version: 1;
+	day: string;
+	leaves: string[];
+}
+
 export interface Manifest {
 	schema_version: 1;
 	generated_at: string;

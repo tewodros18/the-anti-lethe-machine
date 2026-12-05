@@ -9,6 +9,7 @@ every one, the first included, also lands at ``methods/<name>.json`` with the
 identical shape, so the site can switch the whole register between measures.
 The snapshot shards are written once: which days are kept depends on the
 strata, which depend on the build and host strings, not on any distance.
+Beside them, ``ledger/<day>.json`` lists every leaf of that day's Merkle tree.
 """
 
 from __future__ import annotations
@@ -97,6 +98,14 @@ def export_dataset(
             )
             shard_bytes[f"snapshots/{shard.question_slug}.json"] = written
             shard_count += 1
+
+    # Every leaf of every day's tree, so a reader's browser can rebuild a
+    # day's root itself instead of taking the published one on trust. Written
+    # with the snapshots: without them there is no answer on the site to check.
+    if shard_snapshots:
+        for leaves in pipeline.iter_day_leaves(conn):
+            name = f"ledger/{leaves.day}.json"
+            shard_bytes[name] = _write(out / name, to_json(leaves))
     shard_bytes["index.json"] = index_bytes
 
     manifest: Manifest = pipeline.build_manifest(

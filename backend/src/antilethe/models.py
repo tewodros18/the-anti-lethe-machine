@@ -627,6 +627,21 @@ class LedgerDay(Strict):
     prev_root: str | None
 
 
+class DayLeaves(Strict):
+    """``ledger/{day}.json`` — every leaf of one day's Merkle tree, sorted.
+
+    Published so a reader's browser can rebuild the day's root itself and
+    compare it with the ``merkle_root`` the manifest lists for the day: hash
+    each adjacent pair of leaves, level by level, an odd last node paired with
+    itself. Duplicates are kept, because two byte-identical answers are two
+    leaves of the tree.
+    """
+
+    schema_version: Literal[1] = SCHEMA_VERSION
+    day: str
+    leaves: list[str]
+
+
 class Manifest(Strict):
     """``manifest.json`` — build provenance."""
 

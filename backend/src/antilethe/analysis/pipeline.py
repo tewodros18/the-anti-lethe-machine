@@ -24,10 +24,12 @@ from typing import Literal
 
 import polars as pl
 
+from .. import ledger
 from ..config import Settings, get_settings
 from ..ingest import store
 from ..models import (
     Changepoint,
+    DayLeaves,
     Decomposition,
     GapSummary,
     Index,
@@ -1082,6 +1084,18 @@ def iter_shards(
     """Every question's shard, in index order, pruned per model for size."""
     for slug, keep_days in index.snapshot_days.items():
         yield build_shard(conn, slug, keep_days, prune=True, settings=settings)
+
+
+def build_day_leaves(conn: sqlite3.Connection, day: str) -> DayLeaves:
+    """Every leaf of ``day``'s Merkle tree, in the tree's sorted order."""
+    return DayLeaves(day=day, leaves=ledger.day_leaves(conn, day))
+
+
+def iter_day_leaves(conn: sqlite3.Connection) -> Iterator[DayLeaves]:
+    """One :class:`DayLeaves` per ledger day, oldest first."""
+    days = [str(r[0]) for r in conn.execute("SELECT day FROM ledger ORDER BY day")]
+    for day in days:
+        yield build_day_leaves(conn, day)
 
 
 # ---------------------------------------------------------------------------
