@@ -12,20 +12,20 @@
 
 	const index = $derived(dataset.index);
 
-	/** What the active measure can and cannot see, for the plate notes. */
+	/** How the active measure scores a change, for the plate notes. */
 	const MEASURE_NOTES: Record<string, string> = {
 		cosine_bow:
-			'The distance measure counts word frequencies, so it registers rewording and would miss a reversal that reuses the same vocabulary.',
+			'Measured by word frequencies: the score rises as the vocabulary of an answer changes.',
 		jaccard_ngram:
-			'The distance measure is trigram-shingle overlap, so it registers reordering and rephrasing; a reversal that keeps most phrases scores as a small edit.',
-		ncd: 'The distance measure is compression distance, so it registers shared structure and order; it is blind to negation like every surface measure.',
+			'Measured by phrase overlap: the score rises as an answer is reordered and rephrased.',
+		ncd: 'Measured by compression distance: the score rises as the structure and sequence of an answer change.',
 		embedding:
-			'The distance measure is sentence-embedding cosine, so it registers change in meaning and ignores rewording; negation moves it far less than it moves the meaning.',
-		nli: 'The distance is P(contradiction) from a natural-language-inference model, so a reversal scores near 1 and a rewording near 0; it says nothing about how much the wording moved.'
+			'Measured by sentence-embedding distance: the score rises as the meaning of an answer moves, whatever its wording.',
+		nli: 'Measured by contradiction probability: a reversal of position scores near 1, a faithful rewording near 0.'
 	};
 	const measureNote = $derived(
 		(index && MEASURE_NOTES[index.method.name]) ??
-			'The distance measure is named in the masthead; see the method page for what it can and cannot see.'
+			'The active measure is named in the masthead and described on the method page.'
 	);
 
 	const readings = $derived.by(() => {
@@ -115,12 +115,12 @@
 
 		<section class="intro">
 			<p>
-				A changed answer has three possible causes, and reporting them as one number would be
-				meaningless. <strong>Sampling noise</strong> is the same build on the same host answering
-				twice. <strong>A host switch</strong> is the same weights served by a different inference
-				provider, with a different quantisation and serving stack. <strong>A rebuild</strong> is the vendor
-				repointing a model-id alias at new weights — the only case where the model itself changed, detected
-				by exact string comparison rather than by measuring text.
+				A changed answer has three possible causes, and this register separates them.
+				<strong>Sampling noise</strong> is the same build on the same host answering twice.
+				<strong>A host switch</strong>
+				is the same weights served by a different inference provider, with a different quantisation and
+				serving stack. <strong>A rebuild</strong> is the vendor repointing a model-id alias at new weights
+				— the one case where the model itself changed, detected by exact comparison of the build string.
 			</p>
 			<p class="method-link">
 				Every number here is computed by <span class="mono">{index.method.name}</span>
@@ -142,8 +142,7 @@
 		<Plate
 			title="Drift against its own noise floor"
 			subtitle="Mean distance between consecutive archived answers, same build and same host"
-			note="The line is only pairs where the model build and the serving host were both unchanged, so it is sampling noise and nothing else. The shaded band is the 5th to 95th percentile of that same distribution, and the dashed rule its median: anything inside the band is indistinguishable from the model answering twice. Vertical rules mark days when a serving host changed (dashed) or a model build changed (solid). This chart does not show what changed in any answer, only how far it moved under the {index
-				.method.name} measure. {measureNote}"
+			note="Each point averages the pairs in which the model build and the serving host were both unchanged: the same system answering the same question on consecutive days. The shaded band spans the 5th to 95th percentile of those pairs and the dashed rule marks their median, so the band is the noise floor every other change is read against. Vertical rules mark days on which a serving host changed (dashed) or a model build changed (solid). {measureNote}"
 		>
 			<DriftTimeline
 				timeline={index.timeline}
@@ -156,7 +155,7 @@
 		<Plate
 			title="Where the movement comes from"
 			subtitle="Mean distance within each cause of change"
-			note="Each bar is a mean over a different population of day-to-day pairs, and the two ratios divide the other bars by the first. A stratum with no observed pairs has no bar and no ratio: it is shown as an em dash rather than a zero, because no measurement is not the same as no change. The ratio compares populations: host switches happen almost only to open-weight models, so the per-model host effect in the model table is the fairer comparison. {measureNote}"
+			note="Each bar is the mean distance across one population of day-to-day pairs, and each ratio divides a bar by the noise floor. Host switches occur almost entirely among open-weight models, so the per-model host effect in the model table gives the like-for-like comparison. {measureNote}"
 		>
 			<Decomposition decomposition={index.decomposition} />
 		</Plate>

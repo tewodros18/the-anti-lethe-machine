@@ -45,7 +45,10 @@ from ..models import (
     ProviderEvent,
     QuestionMeta,
     Snapshot,
+    SnapshotMeta,
+    SnapshotSeries,
     SnapshotShard,
+    SnapshotTexts,
     Span,
     Stratum,
     StratumStat,
@@ -995,8 +998,8 @@ def build_shard(
     *,
     prune: bool = False,
     settings: Settings | None = None,
-) -> SnapshotShard:
-    """Build one question's snapshot shard for the given days.
+) -> SnapshotSeries:
+    """Build one question's snapshots, text included, for the given days.
 
     With ``prune`` set, a model keeps a day only if it is a scaffold day (first,
     last, every seventh) or one side of *that model's own* host switch or
@@ -1008,7 +1011,7 @@ def build_shard(
     """
     config = settings or get_settings()
     if not keep_days:
-        return SnapshotShard(question_slug=question_slug, question_text="", models={})
+        return SnapshotSeries(question_slug=question_slug, question_text="", models={})
 
     scaffold = _scaffold_days(store.stored_days(conn)) if prune else set()
     events = _event_days_by_model(conn, question_slug) if prune else {}
@@ -1048,11 +1051,39 @@ def build_shard(
     text_row = conn.execute(
         "SELECT text FROM questions WHERE slug = ?", (question_slug,)
     ).fetchone()
-    return SnapshotShard(
+    return SnapshotSeries(
         question_slug=question_slug,
         question_text=str(text_row[0]) if text_row else "",
         models=models,
     )
+
+
+def split_series(series: SnapshotSeries) -> tuple[SnapshotShard, list[SnapshotTexts]]:
+    """Separate a question's snapshots into the shard and one text file per model.
+
+    The shard keeps everything the charts and the day lists read; the texts
+    are fetched only for the model a reader is looking at.
+    """
+    shard = SnapshotShard(
+        question_slug=series.question_slug,
+        question_text=series.question_text,
+        models={
+            model_id: {
+                day: SnapshotMeta.model_validate(snap.model_dump(exclude={"text"}))
+                for day, snap in days.items()
+            }
+            for model_id, days in series.models.items()
+        },
+    )
+    texts = [
+        SnapshotTexts(
+            question_slug=series.question_slug,
+            model_id=model_id,
+            texts={day: snap.text for day, snap in days.items()},
+        )
+        for model_id, days in series.models.items()
+    ]
+    return shard, texts
 
 
 #: SQLite's default bound-parameter limit is comfortably above this.
@@ -1080,8 +1111,8 @@ def _features_for(
 
 def iter_shards(
     conn: sqlite3.Connection, index: Index, *, settings: Settings | None = None
-) -> Iterator[SnapshotShard]:
-    """Every question's shard, in index order, pruned per model for size."""
+) -> Iterator[SnapshotSeries]:
+    """Every question's snapshots, in index order, pruned per model for size."""
     for slug, keep_days in index.snapshot_days.items():
         yield build_shard(conn, slug, keep_days, prune=True, settings=settings)
 

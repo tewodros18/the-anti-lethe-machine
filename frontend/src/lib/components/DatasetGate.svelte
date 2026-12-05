@@ -22,11 +22,7 @@
 	<section class="state error">
 		<h1>The dataset has not been built</h1>
 		<p class="detail">{dataset.error}</p>
-		<p>
-			This site reads a static JSON dataset produced by the pipeline. Nothing is computed in the
-			browser, so with no dataset present there is nothing to show — and showing zeros here would be
-			inventing findings rather than reporting them.
-		</p>
+		<p>This site reads a static dataset produced by the pipeline. Run the pipeline to build it.</p>
 		<h2>Build it</h2>
 		<pre><code
 				>uv venv --python 3.12

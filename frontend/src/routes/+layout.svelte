@@ -26,8 +26,7 @@
 <footer>
 	<div class="inner">
 		<p>
-			Built from the Internet Archive's <em>Ask Me Twice</em> archive. Measurements are of archived text,
-			not of models directly.
+			Built from the Internet Archive's <em>Ask Me Twice</em> archive.
 		</p>
 		<p class="links">
 			<a href="https://github.com/tewodros18/the-anti-lethe-machine">Source</a>

@@ -559,12 +559,15 @@ class Index(Strict):
 # ---------------------------------------------------------------------------
 
 
-class Snapshot(Strict):
-    """One archived answer, trimmed for transport."""
+class SnapshotMeta(Strict):
+    """One archived answer without its text, as the per-question shard holds it.
 
-    text: str
+    The text lives in a separate file per question and model, so the compare
+    view downloads the text of the one model on screen rather than all of them.
+    """
+
     truncated: bool
-    #: SHA-256 of the *full* answer, not of the trimmed ``text``.
+    #: SHA-256 of the *full* answer, not of the trimmed text.
     sha256: str
     canonical_slug: str | None
     serving_host: str | None
@@ -579,13 +582,28 @@ class Snapshot(Strict):
     features: dict[str, float]
 
 
+class Snapshot(SnapshotMeta):
+    """One archived answer with its text, trimmed for transport."""
+
+    text: str
+
+
 class SnapshotShard(Strict):
-    """``snapshots/{question_slug}.json`` — every kept day for one question."""
+    """``snapshots/{question_slug}.json`` — every kept day for one question, no text."""
 
     question_slug: str
     question_text: str
     #: model_id -> day -> snapshot
-    models: dict[str, dict[str, Snapshot]]
+    models: dict[str, dict[str, SnapshotMeta]]
+
+
+class SnapshotTexts(Strict):
+    """``snapshots/{question_slug}/{model_id}.json`` — one model's answer texts."""
+
+    question_slug: str
+    model_id: str
+    #: day -> the answer, trimmed to ``snapshot_chars``
+    texts: dict[str, str]
 
 
 # ---------------------------------------------------------------------------

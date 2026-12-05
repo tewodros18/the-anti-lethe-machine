@@ -13,7 +13,9 @@ export default {
 			pages: 'build',
 			assets: 'build',
 			fallback: '404.html',
-			precompress: true
+			// Both hosts compress on the fly, so precompressed copies would only
+			// add build time and deploy size.
+			precompress: false
 		}),
 		paths: { base },
 		prerender: { handleHttpError: 'fail' }

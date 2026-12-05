@@ -226,7 +226,7 @@ describe('Radar geometry', () => {
 			(t) => t.textContent
 		);
 		expect(muted).toEqual(['Refusal', 'Reasoning']);
-		expect(document.body.textContent).toMatch(/No variation .* Refusal, Reasoning/);
+		expect(document.body.textContent).toMatch(/level on Refusal, Reasoning/);
 	});
 
 	it('breaks the outline at a null axis instead of spiking to the centre', async () => {

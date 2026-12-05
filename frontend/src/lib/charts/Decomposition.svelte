@@ -69,7 +69,7 @@
 		const parts: string[] = [];
 		const stable = decomposition.stable.mean;
 		if (stable === null) {
-			return 'There are not yet enough same-build, same-host pairs to establish a noise floor, so no ratio can be computed.';
+			return 'The noise floor needs more same-build, same-host pairs before a ratio is reported.';
 		}
 		if (decomposition.provider.n === 0) {
 			parts.push('No host switches were observed in this window.');
@@ -80,7 +80,7 @@
 					`Within a model, changing the inference host moves an answer a median ${fmtRatio(within.median)} as far as sampling noise alone (middle half of models ${within.q25.toFixed(2)}–${within.q75.toFixed(2)}×; ${fmtInt(within.above_one)} of ${fmtInt(within.n)} models above 1×).`
 				);
 				parts.push(
-					`Pooled over all ${fmtInt(decomposition.provider.n)} host-switch pairs the ratio is ${withInterval(decomposition.provider_ratio, decomposition.provider_ratio_ci)}, but that compares the models that get switched with the ones that never do.`
+					`Pooled over all ${fmtInt(decomposition.provider.n)} host-switch pairs the ratio is ${withInterval(decomposition.provider_ratio, decomposition.provider_ratio_ci)}; the within-model figure is the like-for-like comparison.`
 				);
 			} else {
 				parts.push(
@@ -89,15 +89,13 @@
 				const ci = decomposition.provider_ratio_ci;
 				if (ci !== null && ci[0] <= 1) {
 					parts.push(
-						'That interval includes 1×, so this window cannot distinguish a host switch from noise.'
+						'That interval includes 1×: within this window, a host switch moves answers about as far as noise.'
 					);
 				}
 			}
 		}
 		if (decomposition.version.n === 0) {
-			parts.push(
-				'No model rebuilds occurred in this window, so there is no rebuild figure to compare against.'
-			);
+			parts.push('No model rebuilds occurred in this window.');
 		} else if (decomposition.version_ratio !== null) {
 			parts.push(
 				`A new model build moves it ${withInterval(decomposition.version_ratio, decomposition.version_ratio_ci)} as far, across ${fmtInt(decomposition.version.n)} pairs.`

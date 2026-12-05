@@ -11,8 +11,15 @@
  * build and host strings, not on any distance.
  */
 
-import { DatasetError, loadIndex, loadManifest, loadMethodIndex, loadShard } from '$lib/data/load';
-import type { Index, Manifest, SnapshotShard } from '$lib/data/types';
+import {
+	DatasetError,
+	loadIndex,
+	loadManifest,
+	loadMethodIndex,
+	loadShard,
+	loadTexts
+} from '$lib/data/load';
+import type { Index, Manifest, SnapshotShard, SnapshotTexts } from '$lib/data/types';
 
 class DatasetState {
 	index = $state<Index | null>(null);
@@ -42,6 +49,7 @@ class DatasetState {
 	#started = false;
 	#pending = new Map<string, Promise<SnapshotShard>>();
 	#indexes = new Map<string, Index>();
+	#texts = new Map<string, Promise<SnapshotTexts>>();
 
 	/** Fetch the index and manifest once. Safe to call from several components. */
 	async init(): Promise<void> {
@@ -122,6 +130,19 @@ class DatasetState {
 			});
 
 		this.#pending.set(questionSlug, request);
+		return request;
+	}
+
+	/** One model's answer texts for one question, memoised; a failed fetch can be retried. */
+	texts(questionSlug: string, modelId: string): Promise<SnapshotTexts> {
+		const key = `${questionSlug}|${modelId}`;
+		const cached = this.#texts.get(key);
+		if (cached) return cached;
+		const request = loadTexts(questionSlug, modelId).catch((error: unknown) => {
+			this.#texts.delete(key);
+			throw error;
+		});
+		this.#texts.set(key, request);
 		return request;
 	}
 

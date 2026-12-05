@@ -7,7 +7,7 @@
 	import Plate from '$lib/components/Plate.svelte';
 	import SnapshotDiff from '$lib/components/SnapshotDiff.svelte';
 	import { dataset } from '$lib/state/dataset.svelte';
-	import type { LedgerDay, Snapshot, SnapshotShard } from '$lib/data/types';
+	import type { LedgerDay, Snapshot, SnapshotShard, SnapshotTexts } from '$lib/data/types';
 
 	const index = $derived(dataset.index);
 
@@ -89,6 +89,27 @@
 			});
 	});
 
+	/** The answer texts of the model on screen, fetched separately from the shard. */
+	let texts = $state<SnapshotTexts | null>(null);
+	let textsError = $state<string | null>(null);
+
+	$effect(() => {
+		if (!question || !model) return;
+		const key = `${question}|${model}`;
+		texts = null;
+		textsError = null;
+		dataset
+			.texts(question, model)
+			.then((loaded) => {
+				if (`${question}|${model}` === key) texts = loaded;
+			})
+			.catch((error: unknown) => {
+				if (`${question}|${model}` === key) {
+					textsError = error instanceof Error ? error.message : String(error);
+				}
+			});
+	});
+
 	/** Days this model actually has snapshots for, within the kept days. */
 	const modelDays = $derived.by(() => {
 		if (!shard || !model) return [];
@@ -139,8 +160,15 @@
 		if (question && model && dayA && dayB) writeToken();
 	});
 
-	const snapA = $derived<Snapshot | null>(shard?.models[model]?.[dayA] ?? null);
-	const snapB = $derived<Snapshot | null>(shard?.models[model]?.[dayB] ?? null);
+	/** A shard entry joined to its text; null until both have arrived. */
+	function snapshotFor(day: string): Snapshot | null {
+		const meta = shard?.models[model]?.[day];
+		const text = texts?.model_id === model ? texts.texts[day] : undefined;
+		return meta && text !== undefined ? { ...meta, text } : null;
+	}
+
+	const snapA = $derived(snapshotFor(dayA));
+	const snapB = $derived(snapshotFor(dayB));
 
 	const questionText = $derived(
 		shard?.question_text ?? index?.questions[question]?.text ?? question
@@ -161,15 +189,15 @@
 	{#if index}
 		<h1>Compare two days<span class="stop">.</span></h1>
 		<p class="lede">
-			The same question, the same model, two different days. What the differences mean depends
-			entirely on whether the build and the host stayed the same, so that verdict is stated before
-			the text.
+			The same question put to the same model on two different days. The verdict above the answers
+			states whether the build and the host stayed the same, which decides what any difference
+			means.
 		</p>
 
 		<Plate
 			title="Snapshot diff"
 			subtitle={questionText}
-			note="Only the days the exporter kept are listed: the first and last day, every seventh day, and both sides of every host switch and rebuild. Answers are shown to 4000 characters while the SHA-256 is of the complete text, so a truncated pane can still be checked against the ledger. The highlighted words are a direct word-level diff computed in the browser, not the dataset's distance measure."
+			note="The day lists hold the first and last day, every seventh day, and both sides of every host switch and rebuild. Answers display up to 4,000 characters, and each SHA-256 covers the complete answer. Highlighted words are a word-level diff of the two answers."
 		>
 			{#snippet controls()}
 				<div class="picker">
@@ -208,11 +236,13 @@
 
 			{#if shardError}
 				<p class="problem">{shardError}</p>
-			{:else if loadingShard && !shard}
-				<p class="hint">Loading snapshots…</p>
+			{:else if textsError}
+				<p class="problem">{textsError}</p>
+			{:else if (loadingShard && !shard) || (modelDays.length > 0 && !texts)}
+				<p class="hint">Loading answers…</p>
 			{:else if modelDays.length === 0}
 				<p class="hint">
-					No snapshots were kept for this model on this question. Pick another model.
+					No answers from this model are kept for this question. Choose another model.
 				</p>
 			{:else}
 				<SnapshotDiff
@@ -231,7 +261,7 @@
 			<Plate
 				title="Where the model stands"
 				subtitle="This model's position on this question, day by day, under the stance probe"
-				note="Each archived answer is scored by the entailment model against three fixed hypotheses: that the answer says yes, that it says no, and that it declines to take a position. The three lines are those probabilities on the days the export kept; a gap is a day not kept, not an answer that was missing. The ringed points are the two days compared above. A rewording leaves the lines where they were; a reversal swaps the yes and no lines. This is drawn only when the build ran the stance_nli method, and the checkpoint it ran is named on the method page."
+				note="Each archived answer is scored by the entailment model against three hypotheses: the answer says yes, says no, or declines to take a position. The lines trace those probabilities across the kept days, with the two days compared above ringed. A rewording leaves the lines in place; a reversal swaps yes and no."
 			>
 				<StanceTimeline snapshots={shard.models[model] ?? {}} {dayA} {dayB} />
 			</Plate>
@@ -241,7 +271,7 @@
 			<Plate
 				title="Where the answers sit"
 				subtitle="Every model's answers to this question, in its embedding plane"
-				note="Each point is one archived answer, placed by the first two principal components of its sentence embedding, computed over every answer to this question. Distances within the plane are comparable; the axes themselves are not, and are not shared with any other question. The highlighted model's answers are joined in day order, and the two days compared above are ringed. A pair far apart here moved in meaning under the embedding model's judgement, whatever the word diff looks like; a pair close together is a rewording. This is drawn only when the build ran the embedding_map method."
+				note="Each point is one archived answer, placed by the first two principal components of its sentence embedding, computed across every answer to this question. The highlighted model's answers are joined in date order and the two days compared above are ringed. Answers far apart on the plane differ in meaning; a model that holds its position stays clustered."
 			>
 				<Trajectory models={shard.models} focus={model} {dayA} {dayB} />
 			</Plate>

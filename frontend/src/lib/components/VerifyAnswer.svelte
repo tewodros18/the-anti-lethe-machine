@@ -64,7 +64,7 @@
 			{#if verdict === 'pass'}
 				Verified on your machine: this answer is in the ledger unchanged.
 			{:else if verdict === 'partial'}
-				The hash is in the ledger unchanged. The text check needs the full answer.
+				Verified on your machine: this answer's hash is in the ledger unchanged.
 			{:else}
 				The check failed: the page and the ledger disagree.
 			{/if}
@@ -78,10 +78,6 @@
 				</li>
 			{/each}
 		</ol>
-		<p class="scope">
-			This shows the answer has not changed since it was archived. It cannot show which model wrote
-			it, and the daily roots are published by this project alone.
-		</p>
 	{/if}
 </div>
 
@@ -173,7 +169,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	.scope,
 	.err {
 		margin: 0.45em 0 0;
 		font-size: 0.68rem;

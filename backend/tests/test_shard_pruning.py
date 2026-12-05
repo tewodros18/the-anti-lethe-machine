@@ -10,11 +10,11 @@ import sqlite3
 
 from antilethe.analysis import pipeline
 from antilethe.config import Settings
-from antilethe.models import SnapshotShard
+from antilethe.models import SnapshotSeries
 from sample_archive import DAYS
 
 
-def _snapshot_count(shard: SnapshotShard) -> int:
+def _snapshot_count(shard: SnapshotSeries) -> int:
     return sum(len(by_day) for by_day in shard.models.values())
 
 

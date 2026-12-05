@@ -19,11 +19,11 @@
 	import Legend from './Legend.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import { fmt, fmtPct, longDay, shortModel } from '$lib/data/format';
-	import type { Snapshot } from '$lib/data/types';
+	import type { SnapshotMeta } from '$lib/data/types';
 
 	interface Props {
 		/** model_id -> day -> snapshot, as the shard holds it. */
-		models: Record<string, Record<string, Snapshot>>;
+		models: Record<string, Record<string, SnapshotMeta>>;
 		/** The model whose path is drawn. */
 		focus: string;
 		/** The two days the compare view is showing. */
@@ -102,10 +102,8 @@
 
 {#if points.length === 0}
 	<p class="hint">
-		No answer-space positions in this build. They are produced by the <span class="mono"
-			>embedding_map</span
-		>
-		method, which needs the <span class="mono">embedding</span> extra installed when the pipeline runs.
+		Answer positions appear here when the build runs the <span class="mono">embedding_map</span>
+		method.
 	</p>
 {:else}
 	<div class="head">

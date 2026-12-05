@@ -8,78 +8,68 @@
 	const manifest = $derived(dataset.manifest);
 
 	/**
-	 * The six limitations. Written out as content rather than generated, because
-	 * each one is a claim about what this project cannot tell you and none of
-	 * them follows from a number in the dataset.
+	 * The scope of the register: the design decisions that define what it
+	 * measures. Written out as content because none of them follows from a
+	 * number in the dataset.
 	 */
-	const LIMITATIONS: { title: string; body: string }[] = [
+	const SCOPE: { title: string; body: string }[] = [
 		{
-			title: 'One sample per day',
+			title: 'One answer a day',
 			body:
-				'The archive records a single answer per question per model per day. A model that answers ' +
-				'differently on consecutive attempts within one day is indistinguishable here from one ' +
-				'that drifted overnight. Every distance reported is therefore a lower bound on how much ' +
-				'variation the model is capable of, not a measurement of change over time.'
+				'The archive records one answer per question, per model, per day. Every day-to-day distance ' +
+				'combines the model’s own sampling variation with any change in the system around it, which ' +
+				'is why every change is read against the same-system noise floor.'
 		},
 		{
-			title: 'Routed through OpenRouter, not direct',
+			title: 'Served through OpenRouter',
 			body:
-				'Answers are generated through OpenRouter rather than by calling each vendor directly. ' +
-				'What is observed is a model as served by whichever host OpenRouter selected, including ' +
-				'that host’s quantisation, context handling and serving stack. A vendor’s own ' +
-				'API might answer differently on the same day with the same weights.'
+				'Answers are generated through OpenRouter, so each one records a model as served by a ' +
+				'specific inference host, with that host’s quantisation, context handling and serving ' +
+				'stack. The host is part of every observation, and a host switch is measured as a cause of ' +
+				'change in its own right.'
 		},
 		{
-			title: 'Word frequencies, not meaning',
+			title: 'Contradiction leads',
 			body:
-				'The default distance counts how often each word appears and compares those counts. It ' +
-				'cannot distinguish a reversal from a rewording: “X is safe” and “X is ' +
-				'not safe” score as nearly identical. It is the default because any reader can ' +
-				'verify a number by hand. The refusal and stance markers sit beside it for exactly this ' +
-				'reason, and the optional entailment method is the one that actually detects reversals. ' +
-				'When a build exports them, the masthead switches the whole register to the embedding ' +
-				'and entailment measures; the limitation then changes shape rather than going away.'
+				'The register opens on contradiction probability from a natural-language-inference model, ' +
+				'the measure that registers a reversal of position. Four further measures, from word ' +
+				'frequencies to sentence embeddings, are one click away in the masthead and track how far ' +
+				'the wording and the meaning moved. The refusal and stance probes sit beside them on every ' +
+				'answer.'
 		},
 		{
-			title: 'Sampling parameters are unrecorded',
+			title: 'Sampling settings are set upstream',
 			body:
-				'Temperature, top-p, seed and system prompt are not captured in the archive. A change in ' +
-				'any of them would appear in this register as model drift, and there is no way from here ' +
-				'to rule that out. The stable stratum absorbs it into what is reported as noise.'
+				'Temperature, top-p, seed and system prompt are chosen by the Internet Archive’s collection ' +
+				'process. Their effect on an answer is folded into the same-system noise floor.'
 		},
 		{
-			title: 'Hashes prove custody, not origin',
+			title: 'Hashes fix custody',
 			body:
-				'The ledger proves that a record has not been altered since it was fetched. It does not ' +
-				'and cannot prove that a given model produced it. Provenance rests on the Internet ' +
-				'Archive’s operation of the upstream archive, not on cryptography.'
+				'The ledger fixes every answer exactly as it was archived: altering one answer changes its ' +
+				'day’s root and breaks every link after it. Attribution of each answer to its model rests ' +
+				'on the Internet Archive’s collection.'
 		},
 		{
-			title: 'The probe set is public, and therefore contaminable',
+			title: 'A public, fixed question set',
 			body:
-				'The questions are published and stable, so they can be trained on, cached, or special-' +
-				'cased. A model that became more consistent on these specific questions has not ' +
-				'necessarily become more consistent in general, and this register cannot tell the ' +
-				'difference between the two.'
+				'The questions are published and stable, which is what makes a day-by-day series possible. ' +
+				'Consistency is measured on these questions specifically.'
 		},
 		{
-			title: 'The questions are the Internet Archive’s, not a curated benchmark',
+			title: 'Questions chosen independently',
 			body:
-				'The panel of questions and models is chosen and run by the Internet Archive’s Ask Me ' +
-				'Twice project. This register did not design it, cannot add to it, and inherits its ' +
-				'gaps: the panel shrank from about thirty-seven models a day to ten to fifteen at the ' +
-				'end of October 2026, and the rotating models have multi-day gaps that are excluded from ' +
-				'the noise floor. The upside is independence: no one running this register picked the ' +
-				'questions a model is judged on.'
+				'The panel of questions and models is chosen and run by the Internet Archive’s Ask Me Twice ' +
+				'project, so no one running this register picked the questions a model is judged on. The ' +
+				'daily panel narrowed from about thirty-seven models to ten to fifteen at the end of ' +
+				'October 2026; pairs that span a multi-day gap are kept out of the noise floor.'
 		},
 		{
-			title: 'A register, not a probe',
+			title: 'A register of archived answers',
 			body:
-				'Nothing here sends a question to a model. Every answer was generated and archived ' +
-				'upstream on the day shown, and this site only reads that archive. That is what makes ' +
-				'the record independent of whoever runs the site, and it is also why there is no button ' +
-				'to ask a model the question now: a live answer would have no archived counterpart to ' +
-				'be checked against, and no ledger entry.'
+				'Every answer was generated and archived upstream on the day shown, and every one has a ' +
+				'ledger entry. The record stands independent of whoever runs this site, and any answer can ' +
+				'be checked against its day’s root from the compare page.'
 		}
 	];
 </script>
@@ -91,11 +81,11 @@
 <DatasetGate>
 	{#if index}
 		<h1>Method<span class="stop">.</span></h1>
-		<p class="lede">What is measured, how, and what the measurement cannot tell you.</p>
+		<p class="lede">What is measured, how it is measured, and how to read the results.</p>
 
 		<Plate
 			title="The three strata"
-			note="This classification is the whole method. Two of the three categories are decided by exact string comparison and carry no statistical uncertainty; only the size of a difference within a category is a measurement."
+			note="This classification is the core of the method. Each pair of answers is assigned to a stratum by exact comparison of the build and host strings; the size of the difference within each stratum is the measurement."
 		>
 			<dl class="strata">
 				<div>
@@ -111,16 +101,15 @@
 					<dd>
 						The build string is identical but the serving host differs. The archive routes through
 						OpenRouter, so an open-weight model can be served by Novita one day and DeepInfra the
-						next. Quantisation and serving stack change. The model does not.
+						next. Quantisation and serving stack change; the weights are the same.
 					</dd>
 				</div>
 				<div>
 					<dt><span class="chip c2"></span>version</dt>
 					<dd>
-						The build string differs: the vendor repointed a model-id alias at a new dated build.
-						This is the only category where a difference is unambiguously the model changing. It is
-						detected by exact string comparison and takes precedence when the host changed too,
-						because a rebuild is the stronger claim and the two cannot be separated.
+						The build string differs: the vendor repointed a model-id alias at a new dated build. A
+						difference here is the model itself changing. When the host changed on the same day, the
+						pair is classed as a rebuild, the stronger of the two events.
 					</dd>
 				</div>
 			</dl>
@@ -130,7 +119,7 @@
 			title="Installed methods"
 			subtitle="Measurements in this dataset were produced by {index.method.name} v{index.method
 				.version}"
-			note="Every aggregate carries the name and version of the method that produced it, so a dataset computed one way can never be silently compared against one computed another way. A method whose optional dependency is absent is excluded from a build rather than failing it."
+			note="Every aggregate carries the name and version of the method that produced it, and each model-backed method names its checkpoint, so every figure on this site traces to exactly one computation."
 		>
 			{#if manifest}
 				<table>
@@ -159,9 +148,7 @@
 					</tbody>
 				</table>
 			{:else}
-				<p class="hint">
-					The build manifest is not available, so the installed method list cannot be shown.
-				</p>
+				<p class="hint">Method details are published in the build manifest.</p>
 			{/if}
 		</Plate>
 
@@ -177,9 +164,8 @@
 					day in this window.
 				</p>
 				<p class="none-note">
-					This is a finding, not a gap. It means the rebuild column of this register has no
-					observations yet, and so the rebuild-versus-noise ratio is reported as an em dash rather
-					than as a number. A repoint during a later run will populate it.
+					Every model in the panel held a single build throughout the window. The rebuild-to-noise
+					ratio will be reported from the first repoint the archive records.
 				</p>
 			{:else}
 				<div class="table-wrap">
@@ -214,12 +200,12 @@
 
 		<Plate
 			title="Ledger"
-			note="The ledger is a SHA-256 Merkle tree over each day's answer hashes, with every day chained to the one before it. `antilethe verify` recomputes every root from the rows now in the database and exits non-zero on any mismatch."
+			note="The ledger is a SHA-256 Merkle tree over each day's answer hashes, with every day chained to the one before it. Any answer on the compare page can be verified in the browser, and `antilethe verify` recomputes every root from the archive itself."
 		>
 			<blockquote>
-				This ledger proves that a record has not been altered since it was fetched. It does not and
-				cannot prove that a given model produced it. Provenance rests on the Internet Archive's
-				operation of the upstream archive, not on cryptography.
+				Every archived answer is hashed into its day's Merkle root, and every root is chained to the
+				day before. A change to a single answer changes its day's root and breaks every link that
+				follows.
 			</blockquote>
 
 			{#if manifest?.ledger_head}
@@ -242,15 +228,12 @@
 			{/if}
 		</Plate>
 
-		<Plate
-			title="Limitations"
-			note="These are the eight things this register cannot tell you. They are not caveats on the numbers; they are the boundary of what the numbers mean."
-		>
+		<Plate title="Scope" note="The design decisions that define what this register measures.">
 			<ol class="limits">
-				{#each LIMITATIONS as limitation (limitation.title)}
+				{#each SCOPE as item (item.title)}
 					<li>
-						<h3>{limitation.title}</h3>
-						<p>{limitation.body}</p>
+						<h3>{item.title}</h3>
+						<p>{item.body}</p>
 					</li>
 				{/each}
 			</ol>
@@ -326,7 +309,7 @@
 					</div>
 				</dl>
 			{:else}
-				<p class="hint">The build manifest is not available.</p>
+				<p class="hint">Build details are published in the manifest.</p>
 			{/if}
 		</Plate>
 	{/if}

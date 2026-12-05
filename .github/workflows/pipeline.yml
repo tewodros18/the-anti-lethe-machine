@@ -51,6 +51,9 @@ env:
   #   ANTILETHE_DAYS_BACK       whole-day mode: how many recent days to (re)fetch, default 4
   CHEAP_METHODS: cosine_bow,jaccard_ngram,ncd,markers,tokens
   DEFAULT_EXPORT: cosine_bow,jaccard_ngram,ncd
+  # The measure the site opens on, whenever it is among the exported ones:
+  # contradiction probability, the one measure that registers a reversal.
+  PRIMARY_METHOD: nli
   # A second host. When both secrets are set, the same build is also deployed
   # to the Cloudflare worker named in frontend/wrangler.jsonc, served from the
   # root of its workers.dev subdomain. Unset, the Cloudflare steps are skipped
@@ -163,8 +166,16 @@ jobs:
       - name: Export dataset
         # One index per exported measure; the site switches between them. A
         # measure listed here must have distances in the archive, from this
-        # run or from the seed.
-        run: antilethe export --out frontend/static/data --methods "${{ vars.ANTILETHE_EXPORT_METHODS || env.DEFAULT_EXPORT }}"
+        # run or from the seed. The first one listed is index.json, the view
+        # the site opens on, so PRIMARY_METHOD is moved to the front.
+        run: |
+          METHODS="${{ vars.ANTILETHE_EXPORT_METHODS || env.DEFAULT_EXPORT }}"
+          if [[ ",$METHODS," == *",$PRIMARY_METHOD,"* ]]; then
+            REST=$(echo ",$METHODS," | sed "s/,$PRIMARY_METHOD,/,/; s/^,//; s/,\$//")
+            METHODS="$PRIMARY_METHOD${REST:+,$REST}"
+          fi
+          echo "exporting: $METHODS"
+          antilethe export --out frontend/static/data --methods "$METHODS"
 
       - name: Save archive
         uses: actions/cache/save@v4

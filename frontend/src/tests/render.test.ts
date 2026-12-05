@@ -136,7 +136,7 @@ describe('Decomposition', () => {
 			}
 		});
 		expect(document.body.textContent).toMatch(
-			/not yet enough .* pairs to establish a noise floor/i
+			/noise floor needs more same-build, same-host pairs/i
 		);
 	});
 

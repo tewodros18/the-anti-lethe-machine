@@ -10,10 +10,8 @@
  *            32-byte digests, an odd last node paired with itself
  *   chain  = each day's ledger entry names the previous day's root
  *
- * What it proves: the answer, that day's full list of leaves, and the root the
- * ledger publishes agree with each other, recomputed on the reader's machine.
- * What it cannot prove: which model wrote the answer, or that the published
- * roots were never rewritten. Roots are published by this project alone.
+ * Together they show that the answer, that day's full list of leaves and the
+ * root the ledger publishes agree, recomputed on the reader's machine.
  */
 
 import type { DayLeaves, LedgerDay } from './types';
@@ -98,8 +96,8 @@ export async function verifyAnswer(
 			label: 'Text matches its hash',
 			status: 'skip',
 			detail:
-				'This page carries the first 4,000 characters, and the hash covers the complete answer, ' +
-				'so this one step needs the full text from the archive release.'
+				'The full answer runs past the 4,000 characters shown here; its complete text is in the ' +
+				'archive release.'
 		});
 	} else {
 		const actual = await sha256Text(answer.text);

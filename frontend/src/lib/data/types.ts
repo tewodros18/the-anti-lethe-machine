@@ -184,6 +184,21 @@ export interface Index {
 	changepoints: Changepoint[];
 }
 
+/** One archived answer without its text, as the per-question shard holds it. */
+export interface SnapshotMeta {
+	truncated: boolean;
+	/** SHA-256 of the FULL answer, 64 hex characters. */
+	sha256: string;
+	canonical_slug: string | null;
+	serving_host: string | null;
+	duration_ms: number | null;
+	word_count: number;
+	refusal: boolean;
+	/** Per-answer features: marker probes, token counts, stance, map_x / map_y. */
+	features: Record<string, number>;
+}
+
+/** One archived answer with its text: a SnapshotMeta joined to its SnapshotTexts entry. */
 export interface Snapshot {
 	/** First 4000 characters of the archived answer. */
 	text: string;
@@ -206,8 +221,15 @@ export interface Snapshot {
 export interface SnapshotShard {
 	question_slug: string;
 	question_text: string;
-	/** model_id -> day -> snapshot */
-	models: Record<string, Record<string, Snapshot>>;
+	/** model_id -> day -> snapshot, without text */
+	models: Record<string, Record<string, SnapshotMeta>>;
+}
+
+/** `snapshots/{question_slug}/{model_id}.json`: one model's answer texts by day. */
+export interface SnapshotTexts {
+	question_slug: string;
+	model_id: string;
+	texts: Record<string, string>;
 }
 
 export interface InstalledMethod {

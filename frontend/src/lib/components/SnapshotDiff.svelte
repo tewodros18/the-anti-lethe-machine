@@ -65,23 +65,22 @@
 			body:
 				'The model build and the serving host are identical on both days. Any difference below is ' +
 				'sampling noise: the same system answering the same question twice. This is the baseline ' +
-				'every other comparison is measured against, not a finding.',
+				'every other comparison is measured against.',
 			tone: 'good'
 		},
 		provider: {
 			title: 'Same build, different host',
 			body:
 				'The model build is identical, but the two answers were generated on different inference ' +
-				'hosts. Quantisation and serving stack differ; the weights do not. A difference here is ' +
-				'infrastructure, not a change in the model.',
+				'hosts, with a different quantisation and serving stack. A difference here comes from the ' +
+				'infrastructure; the weights are the same.',
 			tone: 'warn'
 		},
 		version: {
 			title: 'Different build',
 			body:
-				'The model-id alias pointed at a different dated build on these two days. This is detected ' +
-				'by exact string comparison and carries no statistical uncertainty: the model itself ' +
-				'changed. This is the only category where a difference is unambiguously the model.',
+				'The model-id alias pointed at a different dated build on these two days, detected by exact ' +
+				'comparison of the build string. The model itself changed.',
 			tone: 'critical'
 		}
 	};
@@ -106,8 +105,8 @@
 		<div class="verdict">
 			<h3>No pair to compare</h3>
 			<p>
-				The archive does not hold a snapshot for this model on both of the selected days. Pick two
-				days that both appear in the day list.
+				This model has no archived answer on one of the selected days. Choose two days from the day
+				lists.
 			</p>
 		</div>
 	{/if}
@@ -119,8 +118,7 @@
 		chained to the previous day's root. The hash shown in each pane is one of those leaves.
 		<strong>Verify in this browser</strong> downloads that day's leaves and rebuilds the root on
 		your machine with the browser's own SHA-256. To check every row of a day, restore the archive
-		from the release and run <code>antilethe verify --day {dayA}</code>. The ledger proves a record
-		has not changed since it was fetched; it cannot prove which model produced it.
+		from the release and run <code>antilethe verify --day {dayA}</code>.
 	</p>
 {/if}
 
@@ -205,7 +203,9 @@
 			{#if pane.snap}
 				<DiffText {tokens} side={pane.side} />
 				{#if pane.snap.truncated}
-					<p class="trunc">Shown to 4000 characters. The hash above is of the complete answer.</p>
+					<p class="trunc">
+						Showing the first 4,000 characters. The hash covers the complete answer.
+					</p>
 				{/if}
 			{:else}
 				<p class="absent">No archived answer for this model on this day.</p>
@@ -221,7 +221,7 @@
 	{#if a && b}
 		<span class="ck">Distance</span>
 		<span class="mono">{fmt(changed)}</span>
-		<span class="cn">(share of words changed, not the dataset's method score)</span>
+		<span class="cn">(share of words changed)</span>
 	{/if}
 </p>
 

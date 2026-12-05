@@ -15,7 +15,7 @@
 
 import { base } from '$app/paths';
 import { PUBLIC_API_BASE } from '$env/static/public';
-import type { DayLeaves, Index, Manifest, SnapshotShard } from './types';
+import type { DayLeaves, Index, Manifest, SnapshotShard, SnapshotTexts } from './types';
 
 /** Thrown when a shard is absent or fails validation. */
 export class DatasetError extends Error {
@@ -166,6 +166,24 @@ export function validateDayLeaves(payload: unknown, day: string): DayLeaves {
 		}
 	}
 	return root as unknown as DayLeaves;
+}
+
+export function validateTexts(payload: unknown, slug: string, model: string): SnapshotTexts {
+	const where = `snapshots/${slug}/${model}.json`;
+	const root = requireObject(payload, where);
+	if (root.model_id !== model) {
+		throw new DatasetError(`${where} holds answers for ${String(root.model_id)}, not ${model}.`);
+	}
+	requireObject(root.texts, `${where} "texts"`);
+	return root as unknown as SnapshotTexts;
+}
+
+/** One model's answer texts for one question, fetched only for the model on screen. */
+export async function loadTexts(slug: string, model: string): Promise<SnapshotTexts> {
+	// Model ids are `vendor/name`: encode each part and keep the slash as a directory.
+	const path = `${encodeURIComponent(slug)}/${model.split('/').map(encodeURIComponent).join('/')}`;
+	const url = usingApi ? apiUrl(`snapshots/${path}`) : dataUrl(`snapshots/${path}.json`);
+	return validateTexts(await getJson(url, `Answers from ${model}`), slug, model);
 }
 
 /** Every leaf of one day's Merkle tree, for rebuilding its root in the browser. */

@@ -82,7 +82,7 @@
 		<Plate
 			title="Six-axis comparison"
 			subtitle="{shown.length} of {index.models.length} models"
-			note="Each axis is min–max scaled across the models currently selected, so every position is relative to this selection and changes when you add or remove a model. Nothing here is an absolute score, and two axes are inverted so that further out always means more of the thing named: stability is the inverse of measured drift, speed the inverse of latency. Use the table below to change the selection."
+			note="Each axis is min–max scaled across the selected models, so positions compare this selection with itself. Two axes are inverted so that further out always means more of the quality named: stability is the inverse of measured drift, speed the inverse of latency. Change the selection in the table below."
 		>
 			{#if shown.length >= MIN_SELECTED}
 				<Radar models={shown} />
@@ -96,7 +96,7 @@
 		<Plate
 			title="Fingerprints"
 			subtitle="Select up to {MAX_SELECTED} models to compare above"
-			note="“Host effect” divides a model's mean distance across host switches by its mean distance when nothing changed. It is badged above 1.25× and again above 2×, and it is an em dash whenever either side is missing, because a ratio against an unknown denominator is not a number. Models served by a single first-party host have no host switches and therefore no host effect — that absence is a fact about routing, not a measurement of stability."
+			note="“Host effect” divides a model's mean distance across host switches by its mean distance when nothing changed, and is badged above 1.25× and above 2×. Models served by a single first-party host have no host switches, and the column shows an em dash."
 		>
 			<DataTable models={index.models} {series} selected={picked} onToggle={toggle} />
 		</Plate>
@@ -104,12 +104,12 @@
 		<Plate
 			title="When a model's level shifted"
 			subtitle="{fmtInt(breaks.length)} change points, {fmtInt(unexplained)} with no known cause"
-			note="Each row is a day on which a model's mean day-to-day distance settled at a new level, found by binary segmentation with a least-absolute-deviations cost and a BIC-style penalty, so a single anomalous day cannot create one. A break with a host switch or rebuild within a day of it is explained by that event. A break with neither is unexplained drift: the serving host and the build string both say nothing changed, and the answers say otherwise. Those rows are listed first. The series is at most one point per day, so a shift and its cause can be off by a day."
+			note="Each row is a day on which a model's mean day-to-day distance settled at a new level, found by binary segmentation with a least-absolute-deviations cost and a BIC-style penalty, which keeps a single anomalous day from registering as a shift. A break within a day of a host switch or rebuild is attributed to that event. A break with neither is unexplained drift: the host and the build string held steady while the answers moved. Those rows are listed first."
 		>
 			{#if breaks.length === 0}
 				<p class="hint">
-					No level shifts detected. Either the series are too short to split (ten days each side, at
-					minimum) or no model's day-to-day distance settled at a new level.
+					No model's day-to-day distance has settled at a new level. Detection needs ten days on
+					each side of a shift.
 				</p>
 			{:else}
 				<div class="table-wrap">
@@ -153,7 +153,7 @@
 		<Plate
 			title="Which questions are unsettled"
 			subtitle="Mean distance per question and model, infrastructure held fixed"
-			note="Every cell counts only pairs where the model build and the serving host were both unchanged, which is what separates an unsettled question from infrastructure churn. A dark row is a question models answer differently from one day to the next even when nothing underneath them moved — often a question about current events, where the honest answer genuinely changes. Rows are the most unsettled questions; the full set is in the dataset."
+			note="Each cell counts only pairs in which the model build and the serving host were both unchanged, which separates an unsettled question from infrastructure churn. A dark row is a question models answer differently from one day to the next with nothing underneath them changing, often a question about current events. The rows shown are the most unsettled questions."
 		>
 			<Heatmap cells={index.cells} questions={index.questions} />
 		</Plate>

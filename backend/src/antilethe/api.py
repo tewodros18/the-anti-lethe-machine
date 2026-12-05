@@ -41,6 +41,7 @@ from .models import (
     Question,
     Snapshot,
     SnapshotSeries,
+    SnapshotTexts,
     Stratum,
     Summary,
     TimelinePoint,
@@ -298,6 +299,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 models=models_out,
             )
         )
+
+    @app.get("/api/v1/snapshots/{question_slug}/{model_id:path}", response_model=SnapshotTexts)
+    def snapshot_texts(
+        question_slug: str, model_id: str, conn: Conn, method: str | None = None
+    ) -> Response:
+        """One model's answer texts for one question, as the static export splits them."""
+        index = dataset(conn, method)
+        keep = index.snapshot_days.get(question_slug)
+        if keep is None:
+            raise HTTPException(status_code=404, detail=f"unknown question {question_slug!r}")
+        series = pipeline.build_shard(conn, question_slug, keep, settings=config)
+        _, texts = pipeline.split_series(series)
+        found = next((t for t in texts if t.model_id == model_id), None)
+        if found is None:
+            raise HTTPException(status_code=404, detail=f"no snapshots for {model_id!r}")
+        return raw(found)
 
     @app.get("/api/v1/compare", response_model=ComparePayload)
     def compare(

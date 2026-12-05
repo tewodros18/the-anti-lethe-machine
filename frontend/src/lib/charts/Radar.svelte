@@ -183,7 +183,7 @@
 					reasoning and speed. Each axis is scaled between the lowest and highest value among the models
 					shown, so positions are relative to this selection only. The lowest model on an axis sits on
 					the innermost ring, not at the centre.{flatLabels.length
-						? ` The models shown do not differ on ${flatLabels.join(', ')}; those axes are drawn at mid-radius.`
+						? ` The selected models are level on ${flatLabels.join(', ')}; those axes are drawn at mid-radius.`
 						: ''}</desc
 				>
 				<RadarWeb axes={axisLabels} levels={4} floor={FLOOR} muted={flat} />
@@ -195,7 +195,7 @@
 	</div>
 	{#if flatLabels.length}
 		<p class="flat-note">
-			No variation among the models shown on {flatLabels.join(', ')} — drawn at mid-radius, not as a measurement.
+			The selected models are level on {flatLabels.join(', ')}, drawn at mid-radius.
 		</p>
 	{/if}
 {/if}

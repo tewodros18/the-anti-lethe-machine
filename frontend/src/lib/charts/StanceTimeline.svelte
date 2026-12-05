@@ -22,11 +22,11 @@
 	import Points from './layers/Points.svelte';
 	import Legend from './Legend.svelte';
 	import { EM_DASH, fmtPct, longDay, parseDay, shortDay } from '$lib/data/format';
-	import type { Snapshot } from '$lib/data/types';
+	import type { SnapshotMeta } from '$lib/data/types';
 
 	interface Props {
 		/** The model's kept snapshots on this question, keyed by day. */
-		snapshots: Readonly<Record<string, Snapshot>>;
+		snapshots: Readonly<Record<string, SnapshotMeta>>;
 		dayA: string;
 		dayB: string;
 		height?: number;
@@ -48,7 +48,7 @@
 		{ key: 'decline', label: 'Declines to take a position', color: 'var(--c3)' }
 	] as const;
 
-	function prob(snap: Snapshot, key: string): number | null {
+	function prob(snap: SnapshotMeta, key: string): number | null {
 		const value = snap.features[key];
 		return value === undefined || !Number.isFinite(value) ? null : value;
 	}
@@ -58,7 +58,7 @@
 		Object.keys(snapshots)
 			.sort()
 			.map((day) => {
-				const snap = snapshots[day] as Snapshot;
+				const snap = snapshots[day] as SnapshotMeta;
 				return {
 					day,
 					date: parseDay(day),
@@ -92,7 +92,7 @@
 </script>
 
 {#if rows.length === 0}
-	<p class="empty">The stance probe did not run for this model on this question.</p>
+	<p class="empty">No stance scores for this model on this question.</p>
 {:else}
 	<Legend entries={legend} />
 	<div class="scroll">

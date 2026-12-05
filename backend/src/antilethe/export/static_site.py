@@ -9,6 +9,8 @@ every one, the first included, also lands at ``methods/<name>.json`` with the
 identical shape, so the site can switch the whole register between measures.
 The snapshot shards are written once: which days are kept depends on the
 strata, which depend on the build and host strings, not on any distance.
+Each question's answer texts are split out to ``snapshots/<slug>/<model>.json``,
+one file per model, so the compare view fetches only the model on screen.
 Beside them, ``ledger/<day>.json`` lists every leaf of that day's Merkle tree.
 """
 
@@ -91,21 +93,28 @@ def export_dataset(
     shard_count = 0
     snapshots_dir = out / "snapshots"
     if shard_snapshots:
-        for shard in pipeline.iter_shards(conn, index, settings=config):
-            written = _write(
-                snapshots_dir / f"{shard.question_slug}.json",
-                to_json(shard),
+        for series in pipeline.iter_shards(conn, index, settings=config):
+            shard, texts = pipeline.split_series(series)
+            slug = shard.question_slug
+            shard_bytes[f"snapshots/{slug}.json"] = _write(
+                snapshots_dir / f"{slug}.json", to_json(shard)
             )
-            shard_bytes[f"snapshots/{shard.question_slug}.json"] = written
+            # One file per model. Model ids are ``vendor/name``, so each vendor
+            # is a directory. The manifest records the question's total, not
+            # thousands of single-model entries.
+            shard_bytes[f"snapshots/{slug}/"] = sum(
+                _write(snapshots_dir / slug / f"{t.model_id}.json", to_json(t)) for t in texts
+            )
             shard_count += 1
 
     # Every leaf of every day's tree, so a reader's browser can rebuild a
     # day's root itself instead of taking the published one on trust. Written
     # with the snapshots: without them there is no answer on the site to check.
     if shard_snapshots:
-        for leaves in pipeline.iter_day_leaves(conn):
-            name = f"ledger/{leaves.day}.json"
-            shard_bytes[name] = _write(out / name, to_json(leaves))
+        shard_bytes["ledger/"] = sum(
+            _write(out / "ledger" / f"{leaves.day}.json", to_json(leaves))
+            for leaves in pipeline.iter_day_leaves(conn)
+        )
     shard_bytes["index.json"] = index_bytes
 
     manifest: Manifest = pipeline.build_manifest(

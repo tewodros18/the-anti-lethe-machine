@@ -267,6 +267,16 @@ def test_ledger_entry_and_proof(client: TestClient, populated: sqlite3.Connectio
     assert with_proof["proof"]["leaf"] == str(row[0])
 
 
+def test_snapshot_texts_match_the_series(client: TestClient) -> None:
+    series = client.get("/api/v1/snapshots/is-coffee-good-for-you").json()
+    model_id, days = next(iter(series["models"].items()))
+    texts = client.get(f"/api/v1/snapshots/is-coffee-good-for-you/{model_id}").json()
+    assert texts["model_id"] == model_id
+    assert texts["texts"] == {day: snap["text"] for day, snap in days.items()}
+    missing = client.get("/api/v1/snapshots/is-coffee-good-for-you/no/such-model")
+    assert missing.status_code == 404
+
+
 def test_ledger_unknown_day_is_404(client: TestClient) -> None:
     assert client.get("/api/v1/ledger/1999-01-01").status_code == 404
 

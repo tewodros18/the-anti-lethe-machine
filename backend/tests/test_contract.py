@@ -39,7 +39,9 @@ from antilethe.models import (
     PriceChange,
     ProviderEvent,
     Snapshot,
+    SnapshotMeta,
     SnapshotShard,
+    SnapshotTexts,
     Span,
     StratumStat,
     TimelinePoint,
@@ -64,7 +66,9 @@ PAIRS: list[tuple[type[BaseModel], str]] = [
     (ProviderEvent, "ProviderEvent"),
     (PriceChange, "PriceChange"),
     (Snapshot, "Snapshot"),
+    (SnapshotMeta, "SnapshotMeta"),
     (SnapshotShard, "SnapshotShard"),
+    (SnapshotTexts, "SnapshotTexts"),
     (Manifest, "Manifest"),
     (LedgerDay, "LedgerDay"),
     (DayLeaves, "DayLeaves"),
@@ -148,10 +152,19 @@ def test_exported_shards_validate(
     assert report.shards > 0
 
     validator = _validator(SnapshotShard)
+    texts_validator = _validator(SnapshotTexts)
     for path in (out / "snapshots").glob("*.json"):
         payload = json.loads(path.read_text(encoding="utf-8"))
         errors = list(validator.iter_errors(payload))
         assert not errors, f"{path.name}: {[e.message for e in errors[:3]]}"
+        # The shard carries no text; each model's texts are beside it.
+        for model_id, days in payload["models"].items():
+            assert all("text" not in snap for snap in days.values())
+            texts_path = out / "snapshots" / path.stem / f"{model_id}.json"
+            texts = json.loads(texts_path.read_text(encoding="utf-8"))
+            assert not list(texts_validator.iter_errors(texts)), texts_path
+            assert texts["model_id"] == model_id
+            assert sorted(texts["texts"]) == sorted(days)
 
 
 def test_exported_day_leaves_rebuild_every_published_root(
@@ -173,7 +186,7 @@ def test_exported_day_leaves_rebuild_every_published_root(
         assert payload["leaves"] == sorted(payload["leaves"])
         assert len(payload["leaves"]) == entry["row_count"]
         assert merkle_root(payload["leaves"]) == entry["merkle_root"]
-        assert name in manifest["shard_bytes"]
+    assert manifest["shard_bytes"]["ledger/"] > 0
 
 
 def test_export_writes_the_expected_files(
