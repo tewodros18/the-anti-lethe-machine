@@ -114,6 +114,11 @@ def ingest(
             f"{report.failed} failed, {report.added} rows added, "
             f"{store.row_count(conn)} rows total"
         )
+        if report.provisional or report.empty:
+            _echo(
+                f"{report.provisional} day(s) still filling in and {report.empty} empty"
+                " upstream: left open for the next run"
+            )
         if report.failed:
             _fail(f"{report.failed} {unit} could not be fetched")
 

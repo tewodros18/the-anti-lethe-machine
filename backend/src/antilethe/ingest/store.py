@@ -237,6 +237,34 @@ def finish_day(conn: sqlite3.Connection, day: date | str, rows: int) -> None:
     conn.commit()
 
 
+def provisional_day(conn: sqlite3.Connection, day: date | str, rows: int) -> None:
+    """Record a day stored as it stands but still filling in upstream.
+
+    Its rows are stored and rooted like any other day's, but it is not done:
+    the next whole-day ingest reads it again, and the root is rebuilt if the
+    row set grew. It is not counted complete until it settles.
+    """
+    conn.execute(
+        "UPDATE ingest_log SET status='provisional', rows=?, finished_at=?, error=NULL WHERE day=?",
+        (rows, datetime.now(UTC).isoformat(), _key(day)),
+    )
+    conn.commit()
+
+
+def empty_day(conn: sqlite3.Connection, day: date | str) -> None:
+    """Record that upstream served no answers for a day.
+
+    Not a failure, because upstream may simply not have published the day yet,
+    and not done, so the next run asks again. No ledger entry is written: a
+    root over nothing would seal an absence as if it were the record.
+    """
+    conn.execute(
+        "UPDATE ingest_log SET status='empty', rows=0, finished_at=?, error=NULL WHERE day=?",
+        (datetime.now(UTC).isoformat(), _key(day)),
+    )
+    conn.commit()
+
+
 def fail_day(conn: sqlite3.Connection, day: date | str, error: str) -> None:
     """Record a failed day so the next run retries it."""
     conn.execute(

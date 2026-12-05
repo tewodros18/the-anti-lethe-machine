@@ -23,6 +23,9 @@ on:
         description: 'Re-read every series in full instead of topping up'
         type: boolean
         default: false
+      days_back:
+        description: 'Whole-day mode: days to re-read this run (blank: repo variable ANTILETHE_DAYS_BACK, else 4)'
+        required: false
 
 permissions:
   contents: read
@@ -60,7 +63,7 @@ jobs:
     timeout-minutes: 340
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -124,13 +127,14 @@ jobs:
 
       - name: Ingest
         # Whole-day mode re-reads the last few days, because upstream's day is
-        # still filling in when this runs and a day is only marked complete once
-        # its row count matches upstream's. Deep-questions mode tops up each
+        # still filling in when this runs: today and yesterday are stored and
+        # rooted but left open, and a day upstream serves nothing for is left
+        # unrooted, so later runs read both again. Deep-questions mode tops up each
         # series newest-first and stops at days already stored.
         env:
           AMT_KEY: ${{ secrets.AMT_KEY }}
           QUESTIONS: ${{ inputs.questions || vars.ANTILETHE_QUESTIONS }}
-          DAYS_BACK: ${{ vars.ANTILETHE_DAYS_BACK || '4' }}
+          DAYS_BACK: ${{ inputs.days_back || vars.ANTILETHE_DAYS_BACK || '4' }}
           FORCE: ${{ inputs.force && '--force' || '' }}
         run: |
           if [ -n "$QUESTIONS" ]; then
@@ -217,4 +221,17 @@ jobs:
 
       - name: Deploy
         id: deploy
+        # The deploy action sometimes asks for the artifact before the
+        # artifact service lists it, and fails with "No artifacts named
+        # github-pages". One retry after a pause rides that out.
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Wait before retrying the deploy
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+
+      - name: Deploy (retry)
+        id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4

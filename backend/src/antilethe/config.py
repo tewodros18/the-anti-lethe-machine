@@ -55,6 +55,11 @@ class Settings(BaseSettings):
     rate_limit_per_min: int | None = None
     #: Prefer the gzipped bulk export endpoint (1 request/day) over pagination.
     use_bulk_export: bool = True
+    #: Days younger than this are still filling in upstream: a whole-day
+    #: ingest stores and roots what is there but leaves the day open, so the
+    #: next run reads it again. Two means today and yesterday (UTC) are never
+    #: sealed, because the daily run can start minutes after midnight.
+    settle_days: int = 2
 
     # --- storage ------------------------------------------------------------
     db_path: Path = Path("data/archive.db")

@@ -65,10 +65,20 @@ class IngestReport:
 
     @property
     def fetched(self) -> int:
-        """Units of work fetched this run."""
-        return sum(1 for d in self.days if d.status == "ok") + sum(
+        """Units of work fetched this run, settled or not."""
+        return sum(1 for d in self.days if d.status in ("ok", "provisional")) + sum(
             1 for s in self.series if s.status == "ok"
         )
+
+    @property
+    def provisional(self) -> int:
+        """Days stored but still filling in upstream, to be read again."""
+        return sum(1 for d in self.days if d.status == "provisional")
+
+    @property
+    def empty(self) -> int:
+        """Days upstream served nothing for, to be asked for again."""
+        return sum(1 for d in self.days if d.status == "empty")
 
 
 async def discover_cached_range(conn: sqlite3.Connection, client: AMTClient) -> tuple[date, date]:
@@ -132,7 +142,8 @@ async def ingest_questions(
 
     async with AMTClient(config) as client:
         questions = await client.fetch_questions()
-        today = datetime.now(UTC).date().isoformat()
+        today_date = _today()
+        today = today_date.isoformat()
         store.upsert_questions(conn, questions, today)
         models = await client.fetch_models(today)
         store.upsert_models(conn, models)
@@ -224,7 +235,8 @@ async def ingest_range(
 
         # The question set and model catalogue are snapshots, not per-day data.
         questions = await client.fetch_questions()
-        today = datetime.now(UTC).date().isoformat()
+        today_date = _today()
+        today = today_date.isoformat()
         store.upsert_questions(conn, questions, today)
         models = await client.fetch_models(today)
         store.upsert_models(conn, models)
@@ -263,6 +275,14 @@ async def ingest_range(
                     continue
 
                 rows: Sequence[RawResponse] = outcome
+                if not rows:
+                    # Upstream has nothing for this day, or nothing yet. It is
+                    # left open and unrooted rather than sealed empty, which
+                    # would make every later run skip it for good.
+                    store.empty_day(conn, key)
+                    report.days.append(DayResult(day=key, status="empty"))
+                    emit(f"{key}  empty upstream; left open")
+                    continue
                 added = store.upsert_responses(conn, rows)
                 # A day may already have an entry: from a forced re-ingest, or
                 # from a question-series ingest that stored some of its rows
@@ -270,11 +290,17 @@ async def ingest_range(
                 # and left alone when nothing changed, so no entry is ever
                 # appended twice.
                 ledger.reroot_days(conn, [key])
-                store.finish_day(conn, key, len(rows))
+                settled = (today_date - day).days >= config.settle_days
+                if settled:
+                    store.finish_day(conn, key, len(rows))
+                else:
+                    store.provisional_day(conn, key, len(rows))
+                status = "ok" if settled else "provisional"
                 report.days.append(
-                    DayResult(day=key, status="ok", rows_seen=len(rows), rows_added=added)
+                    DayResult(day=key, status=status, rows_seen=len(rows), rows_added=added)
                 )
-                emit(f"{key}  {len(rows):>5} rows seen, {added:>5} new")
+                note = "" if settled else "  (still filling in; read again next run)"
+                emit(f"{key}  {len(rows):>5} rows seen, {added:>5} new{note}")
 
             # Days may have been committed in a different order than they chain
             # in, an earlier range can be backfilled after a later one, and a
@@ -287,6 +313,11 @@ async def ingest_range(
             emit(f"ledger: relinked {relinked} day(s)")
 
     return report
+
+
+def _today() -> date:
+    """The current UTC day; a seam so tests can move the clock."""
+    return datetime.now(UTC).date()
 
 
 def _days_between(first: date, last: date) -> list[date]:

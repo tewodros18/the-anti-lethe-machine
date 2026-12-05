@@ -344,3 +344,68 @@ async def test_series_top_up_stops_at_the_first_fully_known_page(
     forced = await ingest_questions(conn, ["is-coffee-good-for-you"], force=True, settings=quick)
     assert forced.added == 0
     assert series.call_count >= 7
+
+
+@respx.mock
+async def test_an_empty_day_is_left_open_and_unrooted(
+    conn: sqlite3.Connection, settings: Settings, sample_payload: dict[str, Any]
+) -> None:
+    """A day upstream has not published must not be sealed as an empty record."""
+    # Upstream knows another day but has nothing for this one yet.
+    _mock_upstream(sample_payload, days=["2026-03-02"])
+
+    report = await ingest_range(
+        conn, since=date(2026, 3, 1), until=date(2026, 3, 1), settings=settings
+    )
+
+    assert report.empty == 1
+    assert report.failed == 0
+    assert not store.day_is_done(conn, "2026-03-01")
+    assert conn.execute("SELECT COUNT(*) FROM ledger").fetchone()[0] == 0
+    row = conn.execute("SELECT status FROM ingest_log WHERE day='2026-03-01'").fetchone()
+    assert row[0] == "empty"
+
+    # Once upstream publishes the day, the next run picks it up and seals it.
+    _mock_upstream(sample_payload)
+    again = await ingest_range(
+        conn, since=date(2026, 3, 1), until=date(2026, 3, 1), settings=settings
+    )
+    assert again.fetched == 1
+    assert store.day_is_done(conn, "2026-03-01")
+    assert conn.execute("SELECT row_count FROM ledger").fetchone()[0] == len(
+        sample_day("2026-03-01")
+    )
+
+
+@respx.mock
+async def test_a_day_still_filling_in_is_provisional_until_it_settles(
+    conn: sqlite3.Connection,
+    settings: Settings,
+    sample_payload: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Today and yesterday are stored and rooted but read again on the next run."""
+    from antilethe.ingest import runner
+
+    _mock_upstream(sample_payload)
+    monkeypatch.setattr(runner, "_today", lambda: date(2026, 3, 4))
+    bounds = {"since": date(2026, 3, 1), "until": date(2026, 3, 4)}
+
+    report = await ingest_range(conn, **bounds, settings=settings)
+
+    assert report.fetched == 4
+    assert report.provisional == 2
+    assert store.day_is_done(conn, "2026-03-02")
+    assert not store.day_is_done(conn, "2026-03-03")
+    assert not store.day_is_done(conn, "2026-03-04")
+    assert store.complete_day_count(conn) == 2
+    # Provisional days are rooted, so the chain covers every stored row.
+    assert ledger.verify_chain(conn).ok
+
+    # Two days later they have settled, and the re-read seals them.
+    monkeypatch.setattr(runner, "_today", lambda: date(2026, 3, 6))
+    later = await ingest_range(conn, **bounds, settings=settings)
+    assert later.skipped == 2
+    assert later.provisional == 0
+    assert store.complete_day_count(conn) == 4
+    assert conn.execute("SELECT COUNT(*) FROM ledger").fetchone()[0] == 4
