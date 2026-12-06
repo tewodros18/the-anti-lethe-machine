@@ -104,7 +104,7 @@
 			shape: 'line' as const,
 			note: `n=${fmtInt(noise.n)}`
 		},
-		{ label: 'Noise band p05–p95', color: 'var(--band)', shape: 'swatch' as const },
+		{ label: 'Noise band, p05 to p95', color: 'var(--band)', shape: 'swatch' as const },
 		{
 			label: `Host switch (${providerDays.length})`,
 			color: 'var(--c5)',

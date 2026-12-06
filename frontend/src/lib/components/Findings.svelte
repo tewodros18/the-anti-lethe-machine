@@ -82,7 +82,7 @@
 		</section>
 
 		<section>
-			<h3>The most unstable question–model pairs</h3>
+			<h3>The most unstable question-model pairs</h3>
 			{#if unstable.length === 0}
 				<p class="empty">No cell has {fmtInt(MIN_CELL_PAIRS)} adjacent-day pairs yet.</p>
 			{:else}

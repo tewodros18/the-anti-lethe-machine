@@ -9,25 +9,25 @@
 </script>
 
 <svelte:head>
-	<title>Method — Anti-Lethe</title>
+	<title>Method · Anti-Lethe</title>
 </svelte:head>
 
 <DatasetGate>
 	{#if index}
 		<h1>Method<span class="stop">.</span></h1>
-		<p class="lede">What is measured, how it is measured, and how to read the results.</p>
+		<p class="lede">How answers are compared, and how to read the numbers.</p>
 
 		<Plate
 			title="The three strata"
-			note="This classification is the core of the method. Each pair of answers is assigned to a stratum by exact comparison of the build and host strings; the size of the difference within each stratum is the measurement."
+			note="Every pair of answers goes into one stratum by exact comparison of its build and host strings. The distance within each stratum is what gets measured."
 		>
 			<dl class="strata">
 				<div>
 					<dt><span class="chip c1"></span>stable</dt>
 					<dd>
-						The canonical build string and the serving host are both identical between the two days.
-						Whatever differs is sampling noise. This is the denominator for everything else: the
-						baseline that says how much an answer moves when nothing changed.
+						The canonical build string and the serving host are identical on both days, so whatever
+						differs is sampling noise. Every other stratum is divided by this one: it says how much
+						an answer moves when nothing changed.
 					</dd>
 				</div>
 				<div>
@@ -35,7 +35,7 @@
 					<dd>
 						The build string is identical but the serving host differs. The archive routes through
 						OpenRouter, so an open-weight model can be served by Novita one day and DeepInfra the
-						next. Quantisation and serving stack change; the weights are the same.
+						next, with a different quantisation and serving stack each time.
 					</dd>
 				</div>
 				<div>
@@ -98,8 +98,7 @@
 					day in this window.
 				</p>
 				<p class="none-note">
-					Every model in the panel held a single build throughout the window. The rebuild-to-noise
-					ratio will be reported from the first repoint the archive records.
+					The rebuild-to-noise ratio appears with the first repoint the archive records.
 				</p>
 			{:else}
 				<div class="table-wrap">
@@ -134,7 +133,7 @@
 
 		<Plate
 			title="Ledger"
-			note="The ledger is a SHA-256 Merkle tree over each day's answer hashes, with every day chained to the one before it. Any answer on the compare page can be verified in the browser, and `antilethe verify` recomputes every root from the archive itself."
+			note="Any answer on the compare page can be checked in the browser, and `antilethe verify` recomputes every root from the archive itself."
 		>
 			<blockquote>
 				Every archived answer is hashed into its day's Merkle root, and every root is chained to the
@@ -193,7 +192,7 @@
 
 		<Plate
 			title="This build"
-			note="Provenance for the dataset currently loaded. The commit and the generation time identify exactly which pipeline run produced every number on this site."
+			note="The commit and generation time identify the pipeline run that produced every number on this site."
 		>
 			{#if manifest}
 				<dl class="facts">

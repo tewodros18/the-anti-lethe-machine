@@ -71,16 +71,16 @@
 		provider: {
 			title: 'Same build, different host',
 			body:
-				'The model build is identical, but the two answers were generated on different inference ' +
-				'hosts, with a different quantisation and serving stack. A difference here comes from the ' +
-				'infrastructure; the weights are the same.',
+				'The model build is the same, but the two answers came from different inference hosts with ' +
+				'different quantisation and serving software, so a difference here comes from the ' +
+				'infrastructure.',
 			tone: 'warn'
 		},
 		version: {
 			title: 'Different build',
 			body:
-				'The model-id alias pointed at a different dated build on these two days, detected by exact ' +
-				'comparison of the build string. The model itself changed.',
+				'On these two days the model-id alias pointed at different dated builds, which means the ' +
+				'model itself changed.',
 			tone: 'critical'
 		}
 	};

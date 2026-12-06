@@ -19,7 +19,7 @@
 	function withInterval(ratio: number | null, ci: [number, number] | null): string {
 		if (ratio === null) return EM_DASH;
 		if (ci === null) return `${fmtRatio(ratio)} (too few pairs for an interval)`;
-		return `${fmtRatio(ratio)} (95% interval ${ci[0].toFixed(2)}–${ci[1].toFixed(2)})`;
+		return `${fmtRatio(ratio)} (95% interval ${ci[0].toFixed(2)} to ${ci[1].toFixed(2)})`;
 	}
 
 	interface Props {
@@ -80,7 +80,7 @@
 			const within = decomposition.provider_within;
 			if (within !== null) {
 				parts.push(
-					`Within a model, changing the inference host moves an answer a median ${fmtRatio(within.median)} as far as sampling noise alone (middle half of models ${within.q25.toFixed(2)}–${within.q75.toFixed(2)}×; ${fmtInt(within.above_one)} of ${fmtInt(within.n)} models above 1×).`
+					`Within a model, changing the inference host moves an answer a median ${fmtRatio(within.median)} as far as sampling noise alone (middle half of models ${within.q25.toFixed(2)}× to ${within.q75.toFixed(2)}×; ${fmtInt(within.above_one)} of ${fmtInt(within.n)} models above 1×).`
 				);
 				parts.push(
 					`Pooled over all ${fmtInt(decomposition.provider.n)} host-switch pairs the ratio is ${withInterval(decomposition.provider_ratio, decomposition.provider_ratio_ci)}; the within-model figure is the like-for-like comparison.`

@@ -131,7 +131,7 @@
 					<Cells
 						opacity={(row) => Number(opacityScale(Number(row.value)))}
 						title={(row) =>
-							`${questionText(String(row.question_slug))} — ${row.model_id}: ${fmt(Number(row.value))} over ${row.n} pairs`}
+							`${questionText(String(row.question_slug))}, ${row.model_id}: ${fmt(Number(row.value))} over ${row.n} pairs`}
 						onhover={(row) => (hovered = (row as unknown as InstabilityCell) ?? null)}
 					/>
 					<AxisX ticks={modelOrder.length} format={shortModel} rotate={-45} />

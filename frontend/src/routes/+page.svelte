@@ -82,7 +82,7 @@
 </script>
 
 <svelte:head>
-	<title>Anti-Lethe — a drift register for model behaviour</title>
+	<title>Anti-Lethe: a drift register for AI model behaviour</title>
 </svelte:head>
 
 <DatasetGate>
@@ -92,10 +92,10 @@
 				<h1 class="title">Anti&#8209;Lethe<span class="stop">.</span></h1>
 				<p class="sub">A <span class="accent">drift register</span> for AI model behaviour.</p>
 				<p class="lede">
-					The same {fmtInt(Object.keys(index.questions).length)} questions, put to
-					{fmtInt(index.models.length)} models every day. This register reports how the answers moved
-					between {longDay(index.span.first)} and {longDay(index.span.last)}, with every answer
-					hashed into a ledger so the record can be checked.
+					Every day, {fmtInt(index.models.length)} models answer the same
+					{fmtInt(Object.keys(index.questions).length)} questions. This register tracks how their answers
+					changed between {longDay(index.span.first)} and {longDay(index.span.last)}, and hashes
+					every answer into a ledger anyone can check.
 				</p>
 				<p class="ctas">
 					<a class="cta" href="https://github.com/tewodros18/the-anti-lethe-machine">
@@ -124,8 +124,9 @@
 				<strong>Sampling noise</strong> is the same build on the same host answering twice.
 				<strong>A host switch</strong>
 				is the same weights served by a different inference provider, with a different quantisation and
-				serving stack. <strong>A rebuild</strong> is the vendor repointing a model-id alias at new weights
-				— the one case where the model itself changed, detected by exact comparison of the build string.
+				serving stack. <strong>A rebuild</strong> is the vendor repointing a model-id alias at new weights.
+				A rebuild is the one case where the model itself changed, and the register detects it by exact
+				comparison of the build string.
 			</p>
 			<p class="method-link">
 				Every number here is computed by <span class="mono">{index.method.name}</span>
@@ -147,7 +148,7 @@
 		<Plate
 			title="Drift against its own noise floor"
 			subtitle="Mean distance between consecutive archived answers, same build and same host"
-			note="Each point averages the pairs in which the model build and the serving host were both unchanged: the same system answering the same question on consecutive days. The shaded band spans the 5th to 95th percentile of those pairs and the dashed rule marks their median, so the band is the noise floor every other change is read against. Vertical rules mark days on which a serving host changed (dashed) or a model build changed (solid). {measureNote}"
+			note="Each point is the mean distance over pairs where the build and the host stayed the same, so the line is one system answering the same question on consecutive days. The shaded band covers the 5th to 95th percentile of those pairs, and the dashed rule is their median. {measureNote}"
 		>
 			<DriftTimeline
 				timeline={index.timeline}

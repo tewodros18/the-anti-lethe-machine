@@ -68,21 +68,21 @@
 </script>
 
 <svelte:head>
-	<title>Models — Anti-Lethe</title>
+	<title>Models · Anti-Lethe</title>
 </svelte:head>
 
 <DatasetGate>
 	{#if index}
 		<h1>Models<span class="stop">.</span></h1>
 		<p class="lede">
-			How each model behaves, and how much of its day-to-day movement is explained by the
-			infrastructure underneath it rather than by the model.
+			How each model behaves, and how much of its day-to-day movement comes from the hosts that
+			serve it.
 		</p>
 
 		<Plate
 			title="Six-axis comparison"
 			subtitle="{shown.length} of {index.models.length} models"
-			note="Each axis is min–max scaled across the selected models, so positions compare this selection with itself. Two axes are inverted so that further out always means more of the quality named: stability is the inverse of measured drift, speed the inverse of latency. Change the selection in the table below."
+			note="Each axis is min-max scaled across the selected models, so positions compare this selection with itself. Stability and speed are inverted so that further out always means more: stability is the inverse of measured drift, speed the inverse of latency."
 		>
 			{#if shown.length >= MIN_SELECTED}
 				<Radar models={shown} />
@@ -96,7 +96,7 @@
 		<Plate
 			title="Fingerprints"
 			subtitle="Select up to {MAX_SELECTED} models to compare above"
-			note="“Host effect” divides a model's mean distance across host switches by its mean distance when nothing changed, and is badged above 1.25× and above 2×. Models served by a single first-party host have no host switches, and the column shows an em dash."
+			note="Host effect divides a model's mean distance across host switches by its mean distance when nothing changed, and is badged above 1.25× and above 2×. A model served by a single first-party host never switches, so its host effect shows an em dash."
 		>
 			<DataTable models={index.models} {series} selected={picked} onToggle={toggle} />
 		</Plate>
@@ -104,7 +104,7 @@
 		<Plate
 			title="When a model's level shifted"
 			subtitle="{fmtInt(breaks.length)} change points, {fmtInt(unexplained)} with no known cause"
-			note="Each row is a day on which a model's mean day-to-day distance settled at a new level, found by binary segmentation with a least-absolute-deviations cost and a BIC-style penalty, which keeps a single anomalous day from registering as a shift. A break within a day of a host switch or rebuild is attributed to that event. A break with neither is unexplained drift: the host and the build string held steady while the answers moved. Those rows are listed first."
+			note="Each row is a day on which a model's mean day-to-day distance settled at a new level, found by binary segmentation with a least-absolute-deviations cost and a BIC-style penalty, so one anomalous day cannot register as a shift. A break within a day of a host switch or rebuild is attributed to that event. A break with neither is unexplained drift: the host and the build string held steady while the answers moved."
 		>
 			{#if breaks.length === 0}
 				<p class="hint">
@@ -153,7 +153,7 @@
 		<Plate
 			title="Which questions are unsettled"
 			subtitle="Mean distance per question and model, infrastructure held fixed"
-			note="Each cell counts only pairs in which the model build and the serving host were both unchanged, which separates an unsettled question from infrastructure churn. A dark row is a question models answer differently from one day to the next with nothing underneath them changing, often a question about current events. The rows shown are the most unsettled questions."
+			note="Each cell counts only pairs where the build and the host were both unchanged, which separates an unsettled question from infrastructure churn. A dark row is a question models answer differently from day to day with nothing underneath them changing, often a question about current events. Only the most unsettled questions are shown."
 		>
 			<Heatmap cells={index.cells} questions={index.questions} />
 		</Plate>

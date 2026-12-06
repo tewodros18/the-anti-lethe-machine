@@ -182,16 +182,15 @@
 </script>
 
 <svelte:head>
-	<title>Compare — Anti-Lethe</title>
+	<title>Compare · Anti-Lethe</title>
 </svelte:head>
 
 <DatasetGate>
 	{#if index}
 		<h1>Compare two days<span class="stop">.</span></h1>
 		<p class="lede">
-			The same question put to the same model on two different days. The verdict above the answers
-			states whether the build and the host stayed the same, which decides what any difference
-			means.
+			One model's answers to one question on two days. Whether the build and the host stayed the
+			same decides what a difference means, so each comparison opens with that.
 		</p>
 
 		<Plate
@@ -261,7 +260,7 @@
 			<Plate
 				title="Where the model stands"
 				subtitle="This model's position on this question, day by day, under the stance probe"
-				note="Each archived answer is scored by the entailment model against three hypotheses: the answer says yes, says no, or declines to take a position. The lines trace those probabilities across the kept days, with the two days compared above ringed. A rewording leaves the lines in place; a reversal swaps yes and no."
+				note="The entailment model scores each answer against three hypotheses: it says yes, it says no, or it declines to take a position. The lines trace those probabilities across the kept days, and the two days compared above are ringed. A rewording leaves the lines in place; a reversal swaps yes and no."
 			>
 				<StanceTimeline snapshots={shard.models[model] ?? {}} {dayA} {dayB} />
 			</Plate>
