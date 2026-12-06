@@ -10,7 +10,7 @@
 	import { base } from '$app/paths';
 	import Plate from '$lib/components/Plate.svelte';
 	import { MIN_CELL_PAIRS, compareToken, regimeChanges, unstablePairs } from '$lib/data/findings';
-	import { EM_DASH, fmt, fmtInt, fmtRatio, shortDay } from '$lib/data/format';
+	import { MISSING, fmt, fmtInt, fmtRatio, shortDay } from '$lib/data/format';
 	import type { Index } from '$lib/data/types';
 
 	interface Props {
@@ -61,7 +61,7 @@
 								<td class="mono">{shortDay(finding.changepoint.day)}</td>
 								<td class="mono">{fmt(finding.changepoint.before_mean)}</td>
 								<td class="mono">{fmt(finding.changepoint.after_mean)}</td>
-								<td class="mono">{finding.ratio === null ? EM_DASH : fmtRatio(finding.ratio)}</td>
+								<td class="mono">{finding.ratio === null ? MISSING : fmtRatio(finding.ratio)}</td>
 								<td class="cause">
 									{finding.changepoint.coincides_with
 										? CAUSE[finding.changepoint.coincides_with]
@@ -71,7 +71,7 @@
 									{#if finding.selection}
 										<a href="{base}/compare#{compareToken(finding.selection)}">side by side →</a>
 									{:else}
-										{EM_DASH}
+										{MISSING}
 									{/if}
 								</td>
 							</tr>
@@ -110,7 +110,7 @@
 									{#if finding.selection}
 										<a href="{base}/compare#{compareToken(finding.selection)}">side by side →</a>
 									{:else}
-										{EM_DASH}
+										{MISSING}
 									{/if}
 								</td>
 							</tr>

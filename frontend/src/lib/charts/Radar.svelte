@@ -31,7 +31,7 @@
 	import RadarArea from './layers/RadarArea.svelte';
 	import RadarWeb from './layers/RadarWeb.svelte';
 	import Legend from './Legend.svelte';
-	import { EM_DASH, fmt, fmtMs, fmtPct, fmtWords } from '$lib/data/format';
+	import { MISSING, fmt, fmtMs, fmtPct, fmtWords } from '$lib/data/format';
 	import type { ModelFingerprint } from '$lib/data/types';
 
 	interface Props {
@@ -161,7 +161,7 @@
 						>
 						{#each models as model (model.model_id)}
 							{@const raw = axis.value(model)}
-							<td class:nil={raw === null}>{raw === null ? EM_DASH : axis.format(raw)}</td>
+							<td class:nil={raw === null}>{raw === null ? MISSING : axis.format(raw)}</td>
 						{/each}
 					</tr>
 				{/each}

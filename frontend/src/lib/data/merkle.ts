@@ -39,7 +39,7 @@ export function sha256Text(text: string): Promise<string> {
 }
 
 /** The parent of two hex digests: SHA-256 over their concatenated raw bytes. */
-async function pair(left: string, right: string): Promise<string> {
+export async function pair(left: string, right: string): Promise<string> {
 	const joined = new Uint8Array(64);
 	joined.set(fromHex(left), 0);
 	joined.set(fromHex(right), 32);

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import DatasetGate from '$lib/components/DatasetGate.svelte';
 	import Plate from '$lib/components/Plate.svelte';
-	import { EM_DASH, fmt, fmtBytes, fmtInt, fmtTimestamp, longDay } from '$lib/data/format';
+	import { MISSING, fmt, fmtBytes, fmtInt, fmtTimestamp, longDay } from '$lib/data/format';
 	import { dataset } from '$lib/state/dataset.svelte';
 
 	const index = $derived(dataset.index);
@@ -64,7 +64,7 @@
 							<th scope="col">Kind</th>
 							<th scope="col">Version</th>
 							<th scope="col">Checkpoint</th>
-							<th scope="col">Shown now</th>
+							<th scope="col">Installed</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -74,9 +74,9 @@
 								<td class="left">{method.kind}</td>
 								<td>{method.version}</td>
 								<td class="left mono" class:nil={method.model === null}
-									>{method.model ?? EM_DASH}</td
+									>{method.model ?? MISSING}</td
 								>
-								<td>{method.name === index.method.name ? 'yes' : '—'}</td>
+								<td>yes</td>
 							</tr>
 						{/each}
 					</tbody>
@@ -118,10 +118,10 @@
 									<th scope="row">{event.day}</th>
 									<td class="left">{event.model_id}</td>
 									<td class="left mono" class:nil={!event.from_canonical}
-										>{event.from_canonical ?? EM_DASH}</td
+										>{event.from_canonical ?? MISSING}</td
 									>
 									<td class="left mono" class:nil={!event.to_canonical}
-										>{event.to_canonical ?? EM_DASH}</td
+										>{event.to_canonical ?? MISSING}</td
 									>
 								</tr>
 							{/each}
@@ -231,7 +231,7 @@
 					<div class="full">
 						<dt>Measures exported</dt>
 						<dd class="mono">
-							{manifest.methods_exported.length ? manifest.methods_exported.join(', ') : EM_DASH}
+							{manifest.methods_exported.length ? manifest.methods_exported.join(', ') : MISSING}
 						</dd>
 					</div>
 					<div>
@@ -368,11 +368,13 @@
 	}
 
 	.none {
+		max-width: none;
 		font-size: 0.94rem;
 		margin-bottom: 0.6em;
 	}
 
 	.none-note {
+		max-width: none;
 		font-size: 0.84rem;
 		color: var(--ink-3);
 	}

@@ -7,7 +7,8 @@
 	import HeroArt from '$lib/components/HeroArt.svelte';
 	import Plate from '$lib/components/Plate.svelte';
 	import ReadingStrip from '$lib/components/ReadingStrip.svelte';
-	import { EM_DASH, fmt, fmtInt, fmtRatio, longDay } from '$lib/data/format';
+	import LedgerAnimation from '$lib/components/LedgerAnimation.svelte';
+	import { MISSING, fmt, fmtInt, fmtRatio, longDay } from '$lib/data/format';
 	import { dataset } from '$lib/state/dataset.svelte';
 
 	const index = $derived(dataset.index);
@@ -28,6 +29,18 @@
 			'The active measure is named in the masthead and described on the method page.'
 	);
 
+	/** Eight question texts spread across the catalogue, for the ledger animation. */
+	const sampleTexts = $derived.by(() => {
+		const all = Object.values(index?.questions ?? {})
+			.map((q) => q.text)
+			.sort();
+		if (all.length <= 8) return all;
+		return Array.from({ length: 8 }, (_, i) => all[Math.floor((i * all.length) / 8)]);
+	});
+
+	/** The ledger's six most recent days, oldest first. */
+	const recentDays = $derived((dataset.manifest?.ledger ?? []).slice(-6));
+
 	const readings = $derived.by(() => {
 		if (!index) return [];
 		return [
@@ -37,7 +50,7 @@
 					index.decomposition.provider_within !== null
 						? fmtRatio(index.decomposition.provider_within.median)
 						: index.decomposition.provider_ratio === null
-							? EM_DASH
+							? MISSING
 							: fmtRatio(index.decomposition.provider_ratio),
 				note:
 					index.decomposition.provider_within !== null
@@ -52,7 +65,7 @@
 							label: 'Rebuild effect',
 							value:
 								index.decomposition.version_ratio === null
-									? EM_DASH
+									? MISSING
 									: fmtRatio(index.decomposition.version_ratio),
 							note: 'rebuild ÷ noise',
 							lead: true
@@ -125,23 +138,16 @@
 				<strong>A host switch</strong>
 				is the same weights served by a different inference provider, with a different quantisation and
 				serving stack. <strong>A rebuild</strong> is the vendor repointing a model-id alias at new weights.
-				A rebuild is the one case where the model itself changed, and the register detects it by exact
-				comparison of the build string.
-			</p>
-			<p class="method-link">
-				Every number here is computed by <span class="mono">{index.method.name}</span>
-				v{index.method.version}.
-				{#if dataset.methods.length > 1}
-					Switch the measure in the masthead to see the same register under another.
-				{/if}
-				{#if index.span.series_questions < Object.keys(index.questions).length}
-					The archive here holds a day-by-day series for {fmtInt(index.span.series_questions)} of the
-					{fmtInt(Object.keys(index.questions).length)} questions in the catalogue.
-				{/if}
 			</p>
 		</section>
 
 		<ReadingStrip {readings} />
+
+		<Plate
+			note="Each answer is hashed with SHA-256. The day's hashes are sorted and paired level by level into one root, and each day's root names the day before it, so altering a single answer changes its day's root and breaks every later link. The tree hashes eight of the register's questions live in your browser; the chain shows the ledger's real roots. Any archived answer can be checked the same way from the compare page."
+		>
+			<LedgerAnimation texts={sampleTexts} days={recentDays} />
+		</Plate>
 
 		<Findings {index} />
 
@@ -236,17 +242,12 @@
 	.intro p {
 		font-size: 0.98rem;
 		color: var(--ink-2);
-		max-width: 72ch;
+		max-width: none;
 	}
 
 	.intro strong {
 		color: var(--ink);
 		font-weight: 500;
-	}
-
-	.method-link {
-		font-size: 0.84rem;
-		margin-bottom: 0;
 	}
 
 	@media (max-width: 820px) {

@@ -4,7 +4,7 @@
 
 	The ratio sentence underneath is computed from the same numbers the bars
 	draw. When a stratum has no observations its bar is absent and its ratio is
-	an em dash, and the sentence says so in words rather than leaving a reader to
+	the missing-value mark, and the sentence says so in words rather than leaving a reader to
 	infer that a missing bar meant zero drift.
 -->
 <script lang="ts">
@@ -12,12 +12,12 @@
 	import { scaleBand } from 'd3-scale';
 	import AxisX from './layers/AxisX.svelte';
 	import Bars from './layers/Bars.svelte';
-	import { EM_DASH, fmt, fmtInt, fmtRatio } from '$lib/data/format';
+	import { MISSING, fmt, fmtInt, fmtRatio } from '$lib/data/format';
 	import type { Decomposition } from '$lib/data/types';
 
 	/** `1.20×` with its interval, or the interval's absence said plainly. */
 	function withInterval(ratio: number | null, ci: [number, number] | null): string {
-		if (ratio === null) return EM_DASH;
+		if (ratio === null) return MISSING;
 		if (ci === null) return `${fmtRatio(ratio)} (too few pairs for an interval)`;
 		return `${fmtRatio(ratio)} (95% interval ${ci[0].toFixed(2)} to ${ci[1].toFixed(2)})`;
 	}
@@ -199,7 +199,7 @@
 		<span class="rk">host effect{decomposition.provider_within ? ', pooled' : ''}</span>
 		<span class="rv" class:nil={decomposition.provider_ratio === null}
 			>{decomposition.provider_ratio === null
-				? EM_DASH
+				? MISSING
 				: fmtRatio(decomposition.provider_ratio)}</span
 		>
 		<span class="ci" class:nil={decomposition.provider_ratio_ci === null}
@@ -207,7 +207,7 @@
 				? decomposition.provider_ratio === null
 					? ''
 					: 'no interval: too few pairs'
-				: `95% ${decomposition.provider_ratio_ci[0].toFixed(2)}–${decomposition.provider_ratio_ci[1].toFixed(2)}`}</span
+				: `95% ${decomposition.provider_ratio_ci[0].toFixed(2)} to ${decomposition.provider_ratio_ci[1].toFixed(2)}`}</span
 		>
 	</div>
 	{#if decomposition.version.n > 0}
@@ -215,7 +215,7 @@
 			<span class="rk">rebuild effect</span>
 			<span class="rv" class:nil={decomposition.version_ratio === null}
 				>{decomposition.version_ratio === null
-					? EM_DASH
+					? MISSING
 					: fmtRatio(decomposition.version_ratio)}</span
 			>
 			<span class="ci" class:nil={decomposition.version_ratio_ci === null}
@@ -223,7 +223,7 @@
 					? decomposition.version_ratio === null
 						? ''
 						: 'no interval: too few pairs'
-					: `95% ${decomposition.version_ratio_ci[0].toFixed(2)}–${decomposition.version_ratio_ci[1].toFixed(2)}`}</span
+					: `95% ${decomposition.version_ratio_ci[0].toFixed(2)} to ${decomposition.version_ratio_ci[1].toFixed(2)}`}</span
 			>
 		</div>
 	{/if}

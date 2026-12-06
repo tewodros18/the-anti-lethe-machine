@@ -18,7 +18,7 @@ import Radar from '$lib/charts/Radar.svelte';
 import DriftTimeline from '$lib/charts/DriftTimeline.svelte';
 import DataTable from '$lib/components/DataTable.svelte';
 import ReadingStrip from '$lib/components/ReadingStrip.svelte';
-import { EM_DASH } from '$lib/data/format';
+import { MISSING } from '$lib/data/format';
 import type {
 	Decomposition as Decomp,
 	ModelFingerprint,
@@ -190,7 +190,7 @@ describe('DriftTimeline', () => {
 		expect(text).toContain('2026-10-01');
 		expect(text).toContain('0.172');
 		// A day with no pairs in a stratum shows an em dash, not 0.000.
-		expect(text).toContain(EM_DASH);
+		expect(text).toContain(MISSING);
 	});
 
 	it('labels the legend with the stratum meanings, not raw field names', () => {
@@ -228,7 +228,7 @@ describe('DataTable', () => {
 		expect(screen.getByText('1.24×')).toBeTruthy();
 
 		const row = screen.getByText('OpenAI: GPT-5').closest('tr');
-		expect(row?.textContent).toContain(EM_DASH);
+		expect(row?.textContent).toContain(MISSING);
 	});
 
 	it('sorts nulls last regardless of direction', async () => {
@@ -255,10 +255,10 @@ describe('ReadingStrip', () => {
 		render(ReadingStrip, {
 			readings: [
 				{ label: 'Host effect', value: '1.33×' },
-				{ label: 'Rebuild effect', value: EM_DASH, note: 'none observed' }
+				{ label: 'Rebuild effect', value: MISSING, note: 'none observed' }
 			]
 		});
-		const dd = screen.getByText(EM_DASH);
+		const dd = screen.getByText(MISSING);
 		expect(dd.classList.contains('nil')).toBe(true);
 		expect(document.body.textContent).toContain('none observed');
 	});

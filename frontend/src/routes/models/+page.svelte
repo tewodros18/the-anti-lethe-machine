@@ -31,18 +31,30 @@
 	let picked = $state<string[]>([]);
 
 	/**
-	 * Default selection: the models with the most host switches, since those are
-	 * the ones the register has something to say about. Chosen once, when the
-	 * dataset first arrives, and then left under the reader's control.
+	 * Default selection: the current flagship from each of the best-known labs.
+	 * Any that a build does not carry are replaced by the models with the most
+	 * answers. Chosen once, when the dataset first arrives, and then left under
+	 * the reader's control.
 	 */
+	const FEATURED = [
+		'anthropic/claude-sonnet-5',
+		'openai/gpt-5',
+		'google/gemini-3.5-flash',
+		'x-ai/grok-4.5',
+		'deepseek/deepseek-v4-flash',
+		'moonshotai/kimi-k3'
+	];
 	let seeded = false;
 	$effect(() => {
 		if (seeded || !index) return;
 		seeded = true;
-		picked = [...index.models]
-			.sort((a, b) => b.host_switches - a.host_switches || b.n_answers - a.n_answers)
-			.slice(0, 4)
-			.map((model) => model.model_id);
+		const present = new Set(index.models.map((model) => model.model_id));
+		const featured = FEATURED.filter((id) => present.has(id));
+		const fill = [...index.models]
+			.sort((a, b) => b.n_answers - a.n_answers)
+			.map((model) => model.model_id)
+			.filter((id) => !featured.includes(id));
+		picked = [...featured, ...fill].slice(0, MAX_SELECTED);
 	});
 
 	function toggle(modelId: string): void {
@@ -96,7 +108,7 @@
 		<Plate
 			title="Fingerprints"
 			subtitle="Select up to {MAX_SELECTED} models to compare above"
-			note="Host effect divides a model's mean distance across host switches by its mean distance when nothing changed, and is badged above 1.25× and above 2×. A model served by a single first-party host never switches, so its host effect shows an em dash."
+			note="Host effect divides a model's mean distance across host switches by its mean distance when nothing changed, and is badged above 1.25× and above 2×. A model served by a single first-party host never switches, so it has no host effect."
 		>
 			<DataTable models={index.models} {series} selected={picked} onToggle={toggle} />
 		</Plate>

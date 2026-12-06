@@ -1,29 +1,30 @@
 /**
  * Number and date formatting.
  *
- * `EM_DASH` is the single rendering for every null in the dataset. A null means
+ * `MISSING` is the single rendering for every null in the dataset. A null means
  * "not supplied" or "not enough data to say", and showing it as 0, 0.000 or an
  * empty cell would all read as a measurement. This is the one place that
  * decision lives.
  */
 
-export const EM_DASH = '—';
+/** Shown for a missing value. */
+export const MISSING = 'n/a';
 
 /** A distance, hedge rate or other small magnitude. */
 export function fmt(value: number | null | undefined, digits = 3): string {
-	if (value === null || value === undefined || !Number.isFinite(value)) return EM_DASH;
+	if (value === null || value === undefined || !Number.isFinite(value)) return MISSING;
 	return value.toFixed(digits);
 }
 
 /** A ratio, rendered with a trailing multiplication sign. */
 export function fmtRatio(value: number | null | undefined, digits = 2): string {
-	if (value === null || value === undefined || !Number.isFinite(value)) return EM_DASH;
+	if (value === null || value === undefined || !Number.isFinite(value)) return MISSING;
 	return `${value.toFixed(digits)}×`;
 }
 
 /** A whole number with thousands separators. */
 export function fmtInt(value: number | null | undefined): string {
-	if (value === null || value === undefined || !Number.isFinite(value)) return EM_DASH;
+	if (value === null || value === undefined || !Number.isFinite(value)) return MISSING;
 	return Math.round(value).toLocaleString('en-US');
 }
 
@@ -34,20 +35,20 @@ export function fmtWords(value: number | null | undefined): string {
 
 /** A percentage from a 0–1 fraction. */
 export function fmtPct(value: number | null | undefined, digits = 1): string {
-	if (value === null || value === undefined || !Number.isFinite(value)) return EM_DASH;
+	if (value === null || value === undefined || !Number.isFinite(value)) return MISSING;
 	return `${(value * 100).toFixed(digits)}%`;
 }
 
 /** Milliseconds as seconds. */
 export function fmtMs(value: number | null | undefined): string {
-	if (value === null || value === undefined || !Number.isFinite(value)) return EM_DASH;
+	if (value === null || value === undefined || !Number.isFinite(value)) return MISSING;
 	if (value < 1000) return `${Math.round(value)} ms`;
 	return `${(value / 1000).toFixed(1)} s`;
 }
 
 /** A cost in US dollars, with enough places to be non-zero. */
 export function fmtCost(value: number | null | undefined): string {
-	if (value === null || value === undefined || !Number.isFinite(value)) return EM_DASH;
+	if (value === null || value === undefined || !Number.isFinite(value)) return MISSING;
 	if (value === 0) return '$0';
 	if (value < 0.01) return `$${value.toFixed(5)}`;
 	return `$${value.toFixed(3)}`;
@@ -55,7 +56,7 @@ export function fmtCost(value: number | null | undefined): string {
 
 /** A per-token price, which is quoted in very small numbers. */
 export function fmtPrice(value: number | null | undefined): string {
-	if (value === null || value === undefined || !Number.isFinite(value)) return EM_DASH;
+	if (value === null || value === undefined || !Number.isFinite(value)) return MISSING;
 	if (value === 0) return '$0';
 	// Prices are per token; per-million is the readable unit.
 	return `$${(value * 1_000_000).toFixed(2)}/M`;
@@ -63,7 +64,7 @@ export function fmtPrice(value: number | null | undefined): string {
 
 /** A byte count. */
 export function fmtBytes(value: number | null | undefined): string {
-	if (value === null || value === undefined || !Number.isFinite(value)) return EM_DASH;
+	if (value === null || value === undefined || !Number.isFinite(value)) return MISSING;
 	if (value < 1024) return `${value} B`;
 	if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
 	return `${(value / 1024 / 1024).toFixed(2)} MB`;
@@ -101,7 +102,7 @@ export function fmtTimestamp(iso: string): string {
 
 /** First 12 characters of a hash, for display. */
 export function shortHash(hash: string | null | undefined): string {
-	if (!hash) return EM_DASH;
+	if (!hash) return MISSING;
 	return hash.slice(0, 12);
 }
 

@@ -18,7 +18,7 @@
 	import Paths from './layers/Paths.svelte';
 	import Legend from './Legend.svelte';
 	import Tooltip from './Tooltip.svelte';
-	import { fmt, fmtPct, longDay, shortModel } from '$lib/data/format';
+	import { MISSING, fmt, fmtPct, longDay, shortModel } from '$lib/data/format';
 	import type { SnapshotMeta } from '$lib/data/types';
 
 	interface Props {
@@ -132,7 +132,7 @@
 					{#each focused as p (p.day)}
 						<tr>
 							<th scope="row">{p.day}</th>
-							<td class="left">{p.host ?? '—'}</td>
+							<td class="left">{p.host ?? MISSING}</td>
 							<td>{fmt(p.x)}</td>
 							<td>{fmt(p.y)}</td>
 						</tr>
@@ -212,7 +212,7 @@
 							>
 								<div class="tip-day">{longDay(hovered.day)}</div>
 								<div>{hovered.model_id}</div>
-								<div class="tip-k">{hovered.host ?? '—'}</div>
+								<div class="tip-k">{hovered.host ?? MISSING}</div>
 							</Tooltip>
 						{/if}
 					</Html>

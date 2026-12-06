@@ -2,12 +2,12 @@
 	@component
 	Horizontal bars: a band y scale against a linear x scale from zero.
 
-	A null value draws no bar and an em dash where the value label would be, so
+	A null value draws no bar and the missing-value mark where the value label would be, so
 	an unmeasurable stratum is visibly absent instead of looking like zero.
 -->
 <script lang="ts">
 	import { getLayerCakeContext } from 'layercake';
-	import { EM_DASH } from '$lib/data/format';
+	import { MISSING } from '$lib/data/format';
 
 	interface Props {
 		/** Per-row fill colour, keyed by the row's y value. */
@@ -56,7 +56,7 @@
 				y={bar.y + bar.height / 2}
 				dy="0.32em"
 				class="value"
-				class:nil={!bar.measurable}>{bar.measurable ? label(bar.row) : EM_DASH}</text
+				class:nil={!bar.measurable}>{bar.measurable ? label(bar.row) : MISSING}</text
 			>
 		{/if}
 	{/each}

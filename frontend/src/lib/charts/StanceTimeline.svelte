@@ -21,7 +21,7 @@
 	import Line from './layers/Line.svelte';
 	import Points from './layers/Points.svelte';
 	import Legend from './Legend.svelte';
-	import { EM_DASH, fmtPct, longDay, parseDay, shortDay } from '$lib/data/format';
+	import { MISSING, fmtPct, longDay, parseDay, shortDay } from '$lib/data/format';
 	import type { SnapshotMeta } from '$lib/data/types';
 
 	interface Props {
@@ -85,8 +85,8 @@
 	const legend = SERIES.map((s) => ({ label: s.label, color: s.color, shape: 'line' as const }));
 
 	const description = $derived(
-		`Stance probabilities over ${rows.length} kept days from ${rows.at(0)?.day ?? EM_DASH} to ` +
-			`${rows.at(-1)?.day ?? EM_DASH}: whether each archived answer says yes, says no, or ` +
+		`Stance probabilities over ${rows.length} kept days from ${rows.at(0)?.day ?? MISSING} to ` +
+			`${rows.at(-1)?.day ?? MISSING}: whether each archived answer says yes, says no, or ` +
 			`declines, as judged by the entailment model.`
 	);
 </script>

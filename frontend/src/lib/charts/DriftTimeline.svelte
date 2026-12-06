@@ -22,7 +22,7 @@
 	import Rails from './layers/Rails.svelte';
 	import RuleY from './layers/RuleY.svelte';
 	import Legend from './Legend.svelte';
-	import { EM_DASH, fmt, fmtInt, longDay, parseDay, shortDay } from '$lib/data/format';
+	import { MISSING, fmt, fmtInt, longDay, parseDay, shortDay } from '$lib/data/format';
 	import type { NoiseStats, ProviderEvent, TimelinePoint, VersionEvent } from '$lib/data/types';
 
 	interface Props {
@@ -123,8 +123,8 @@
 
 	const description = $derived(
 		`Mean distance between consecutive archived answers, for pairs where the model build and ` +
-			`serving host both stayed the same, from ${timeline.at(0)?.day ?? EM_DASH} to ` +
-			`${timeline.at(-1)?.day ?? EM_DASH}. The shaded band is the 5th to 95th percentile of ` +
+			`serving host both stayed the same, from ${timeline.at(0)?.day ?? MISSING} to ` +
+			`${timeline.at(-1)?.day ?? MISSING}. The shaded band is the 5th to 95th percentile of ` +
 			`that same distribution. Vertical rules mark ${providerDays.length} host switches and ` +
 			`${versionDays.length} model rebuilds.`
 	);

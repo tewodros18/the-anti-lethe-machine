@@ -323,6 +323,7 @@
 	}
 
 	.foot {
+		max-width: none;
 		font-family: var(--font-mono);
 		font-size: 0.72rem;
 		color: var(--ink-3);

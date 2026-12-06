@@ -35,7 +35,7 @@
 				: 'pass'
 	);
 
-	const MARK = { pass: '✓', fail: '✗', skip: '–' } as const;
+	const MARK = { pass: '✓', fail: '✗', skip: '○' } as const;
 
 	async function run(): Promise<void> {
 		phase = 'running';

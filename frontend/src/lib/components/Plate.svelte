@@ -7,7 +7,7 @@
 	import type { Snippet } from 'svelte';
 
 	interface Props {
-		title: string;
+		title?: string;
 		/** Short line under the title. */
 		subtitle?: string;
 		/** What this chart does and does not show. */
@@ -21,15 +21,17 @@
 </script>
 
 <section class="plate">
-	<header>
-		<div class="titles">
-			<h2>{title}</h2>
-			{#if subtitle}<p class="subtitle">{subtitle}</p>{/if}
-		</div>
-		{#if controls}
-			<div class="controls">{@render controls()}</div>
-		{/if}
-	</header>
+	{#if title || controls}
+		<header>
+			<div class="titles">
+				{#if title}<h2>{title}</h2>{/if}
+				{#if subtitle}<p class="subtitle">{subtitle}</p>{/if}
+			</div>
+			{#if controls}
+				<div class="controls">{@render controls()}</div>
+			{/if}
+		</header>
+	{/if}
 
 	<div class="body">
 		{@render children()}
@@ -92,6 +94,6 @@
 		color: var(--ink-3);
 		font-size: 0.78rem;
 		line-height: 1.5;
-		max-width: 80ch;
+		max-width: none;
 	}
 </style>

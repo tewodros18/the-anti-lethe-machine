@@ -4,13 +4,13 @@
 
 	The "host effect" column is `d_provider / d_stable`: how many times further an
 	answer moves when only the serving host changed. It is badged by severity, and
-	it is an em dash whenever either side is missing, because a ratio against an
+	it is the missing-value mark whenever either side is missing, because a ratio against an
 	unknown denominator is not a number.
 -->
 <script lang="ts">
 	import Sparkline from '$lib/charts/Sparkline.svelte';
 	import {
-		EM_DASH,
+		MISSING,
 		fmt,
 		fmtCost,
 		fmtInt,
@@ -178,7 +178,7 @@
 					<td class:nil={model.d_stable === null}>{fmt(model.d_stable)}</td>
 					<td>
 						{#if ratio === null}
-							<span class="nil">{EM_DASH}</span>
+							<span class="nil">{MISSING}</span>
 						{:else}
 							<span class="badge {level}">{fmtRatio(ratio)}</span>
 						{/if}
@@ -199,7 +199,7 @@
 								label="Daily stable-stratum distance for {model.name}"
 							/>
 						{:else}
-							<span class="nil">{EM_DASH}</span>
+							<span class="nil">{MISSING}</span>
 						{/if}
 					</td>
 				</tr>

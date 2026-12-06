@@ -13,7 +13,7 @@
 	import DiffText from './DiffText.svelte';
 	import VerifyAnswer from './VerifyAnswer.svelte';
 	import { changeFraction, wordDiff } from '$lib/data/diff';
-	import { EM_DASH, fmt, fmtInt, fmtMs, fmtPct, longDay } from '$lib/data/format';
+	import { MISSING, fmt, fmtInt, fmtMs, fmtPct, longDay } from '$lib/data/format';
 	import type { LedgerDay, Snapshot, Stratum } from '$lib/data/types';
 
 	interface Props {
@@ -132,11 +132,11 @@
 				<dl>
 					<div>
 						<dt>Build</dt>
-						<dd class:nil={!pane.snap?.canonical_slug}>{pane.snap?.canonical_slug ?? EM_DASH}</dd>
+						<dd class:nil={!pane.snap?.canonical_slug}>{pane.snap?.canonical_slug ?? MISSING}</dd>
 					</div>
 					<div>
 						<dt>Host</dt>
-						<dd class:nil={!pane.snap?.serving_host}>{pane.snap?.serving_host ?? EM_DASH}</dd>
+						<dd class:nil={!pane.snap?.serving_host}>{pane.snap?.serving_host ?? MISSING}</dd>
 					</div>
 					<div>
 						<dt>Latency</dt>
@@ -144,7 +144,7 @@
 					</div>
 					<div>
 						<dt>Words</dt>
-						<dd>{pane.snap ? pane.snap.word_count : EM_DASH}</dd>
+						<dd>{pane.snap ? pane.snap.word_count : MISSING}</dd>
 					</div>
 					{#if pane.snap?.features.token_count !== undefined}
 						<div>
@@ -180,7 +180,7 @@
 					{/if}
 					<div class="full">
 						<dt>SHA-256 of full answer</dt>
-						<dd class="hash">{pane.snap?.sha256 ?? EM_DASH}</dd>
+						<dd class="hash">{pane.snap?.sha256 ?? MISSING}</dd>
 					</div>
 					{#if ledger[pane.day]}
 						<div class="full">
@@ -362,6 +362,7 @@
 
 	.trunc,
 	.absent {
+		max-width: none;
 		margin: 0.7em 0 0;
 		font-size: 0.72rem;
 		color: var(--ink-3);
@@ -397,6 +398,7 @@
 	}
 
 	.verify {
+		max-width: none;
 		font-size: 0.8rem;
 		color: var(--ink-2);
 		margin: 0 0 0.9rem;

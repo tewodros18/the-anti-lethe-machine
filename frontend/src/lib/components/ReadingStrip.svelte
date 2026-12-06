@@ -7,7 +7,7 @@
 	the display face; the rest in tabular monospace.
 -->
 <script lang="ts">
-	import { EM_DASH } from '$lib/data/format';
+	import { MISSING } from '$lib/data/format';
 
 	interface Reading {
 		label: string;
@@ -29,7 +29,7 @@
 	{#each readings as reading (reading.label)}
 		<div class="reading" class:lead={reading.lead}>
 			<dt>{reading.label}</dt>
-			<dd class:nil={reading.value === EM_DASH}>{reading.value}</dd>
+			<dd class:nil={reading.value === MISSING}>{reading.value}</dd>
 			{#if reading.note}<p class="note">{reading.note}</p>{/if}
 		</div>
 	{/each}
