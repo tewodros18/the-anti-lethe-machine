@@ -1,11 +1,7 @@
 <!--
 	@component
-	A chart section: a display-face title over a dashed rule, the chart, and a
-	margin note.
-
-	The margin note is required, not optional. Every chart in this project needs a
-	sentence saying what it does *not* show, because the whole point is that one
-	number here would be misleading.
+	A chart section: a display-face title over a dashed rule, the chart, and an
+	optional margin note explaining how to read it.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -15,7 +11,7 @@
 		/** Short line under the title. */
 		subtitle?: string;
 		/** What this chart does and does not show. */
-		note: string;
+		note?: string;
 		children: Snippet;
 		/** Optional controls rendered in the header. */
 		controls?: Snippet;
@@ -39,7 +35,9 @@
 		{@render children()}
 	</div>
 
-	<p class="note">{note}</p>
+	{#if note}
+		<p class="note">{note}</p>
+	{/if}
 </section>
 
 <style>

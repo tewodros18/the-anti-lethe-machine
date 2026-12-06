@@ -31,9 +31,7 @@ antilethe ingest --questions is-climate-change-real
 antilethe analyze
 antilethe export --out frontend/static/data</code
 			></pre>
-		<p class="foot">
-			The pipeline reads the Internet Archive's Ask Me Twice API and needs no key for a first run.
-		</p>
+		<p class="foot">The pipeline needs no key for a first run.</p>
 	</section>
 {:else if dataset.loading}
 	<section class="state" aria-busy="true">

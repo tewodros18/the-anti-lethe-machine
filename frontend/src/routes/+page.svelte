@@ -92,10 +92,10 @@
 				<h1 class="title">Anti&#8209;Lethe<span class="stop">.</span></h1>
 				<p class="sub">A <span class="accent">drift register</span> for AI model behaviour.</p>
 				<p class="lede">
-					The Internet Archive asks the same {fmtInt(Object.keys(index.questions).length)} questions of
-					{fmtInt(index.models.length)} models every day. This register reads that archive and reports
-					how the answers moved between {longDay(index.span.first)} and {longDay(index.span.last)},
-					with every answer hashed into a ledger so the record can be checked.
+					The same {fmtInt(Object.keys(index.questions).length)} questions, put to
+					{fmtInt(index.models.length)} models every day. This register reports how the answers moved
+					between {longDay(index.span.first)} and {longDay(index.span.last)}, with every answer
+					hashed into a ledger so the record can be checked.
 				</p>
 				<p class="ctas">
 					<a class="cta" href="https://github.com/tewodros18/the-anti-lethe-machine">

@@ -25,9 +25,7 @@
 
 <footer>
 	<div class="inner">
-		<p>
-			Built from the Internet Archive's <em>Ask Me Twice</em> archive.
-		</p>
+		<p>Anti-Lethe · a drift register for AI model behaviour</p>
 		<p class="links">
 			<a href="https://github.com/tewodros18/the-anti-lethe-machine">Source</a>
 			<span aria-hidden="true">·</span>

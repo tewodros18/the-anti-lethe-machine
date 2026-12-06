@@ -162,10 +162,7 @@
 			{/if}
 		</Plate>
 
-		<Plate
-			title="The data"
-			note="Every answer on this site comes from the Internet Archive's Ask Me Twice collection and is hashed into the ledger on the day it is read."
-		>
+		<Plate title="The data" note="Every answer is hashed into the ledger on the day it is read.">
 			<dl class="facts">
 				<div>
 					<dt>Source</dt>

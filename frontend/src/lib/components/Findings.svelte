@@ -32,7 +32,6 @@
 <Plate
 	title="The largest shifts in the register"
 	subtitle="Where a model's answers moved most, under the active measure, with the two archived answers that show it"
-	note="A regime change is a break in a model's own day-to-day distance, found by a changepoint detector over its same-system transitions; the ratio divides the mean after the break by the mean before it. A break within a day of a host switch or a rebuild is attributed to that event. A break with neither is unexplained drift, the strongest signal in the register. The unstable pairs are the question–model cells with the highest mean day-to-day distance over at least {MIN_CELL_PAIRS} pairs. Each link opens the compare page on the two archived answers that bracket the event."
 >
 	<div class="grid">
 		<section>
