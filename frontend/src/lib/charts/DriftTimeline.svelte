@@ -110,11 +110,15 @@
 			color: 'var(--c5)',
 			shape: 'dash' as const
 		},
-		{
-			label: `Model rebuild (${versionDays.length})`,
-			color: 'var(--c2)',
-			shape: 'line' as const
-		}
+		...(versionDays.length
+			? [
+					{
+						label: `Model rebuild (${versionDays.length})`,
+						color: 'var(--c2)',
+						shape: 'line' as const
+					}
+				]
+			: [])
 	]);
 
 	const description = $derived(

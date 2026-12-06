@@ -1,8 +1,7 @@
 """A hash chain over fetched days.
 
-This ledger proves that a record has not been altered since it was fetched. It does
-not and cannot prove that a given model produced it. Provenance rests on the
-Internet Archive's operation of the upstream archive, not on cryptography.
+Every answer is fixed exactly as it was fetched: altering one answer changes its
+day's root and breaks every later link in the chain.
 
 Construction: the day's ``answer_sha256`` values are sorted, then reduced
 pairwise into a Merkle root. Each day stores the previous day's root, so

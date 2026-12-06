@@ -6,72 +6,6 @@
 
 	const index = $derived(dataset.index);
 	const manifest = $derived(dataset.manifest);
-
-	/**
-	 * The scope of the register: the design decisions that define what it
-	 * measures. Written out as content because none of them follows from a
-	 * number in the dataset.
-	 */
-	const SCOPE: { title: string; body: string }[] = [
-		{
-			title: 'One answer a day',
-			body:
-				'The archive records one answer per question, per model, per day. Every day-to-day distance ' +
-				'combines the model’s own sampling variation with any change in the system around it, which ' +
-				'is why every change is read against the same-system noise floor.'
-		},
-		{
-			title: 'Served through OpenRouter',
-			body:
-				'Answers are generated through OpenRouter, so each one records a model as served by a ' +
-				'specific inference host, with that host’s quantisation, context handling and serving ' +
-				'stack. The host is part of every observation, and a host switch is measured as a cause of ' +
-				'change in its own right.'
-		},
-		{
-			title: 'Contradiction leads',
-			body:
-				'The register opens on contradiction probability from a natural-language-inference model, ' +
-				'the measure that registers a reversal of position. Four further measures, from word ' +
-				'frequencies to sentence embeddings, are one click away in the masthead and track how far ' +
-				'the wording and the meaning moved. The refusal and stance probes sit beside them on every ' +
-				'answer.'
-		},
-		{
-			title: 'Sampling settings are set upstream',
-			body:
-				'Temperature, top-p, seed and system prompt are chosen by the Internet Archive’s collection ' +
-				'process. Their effect on an answer is folded into the same-system noise floor.'
-		},
-		{
-			title: 'Hashes fix custody',
-			body:
-				'The ledger fixes every answer exactly as it was archived: altering one answer changes its ' +
-				'day’s root and breaks every link after it. Attribution of each answer to its model rests ' +
-				'on the Internet Archive’s collection.'
-		},
-		{
-			title: 'A public, fixed question set',
-			body:
-				'The questions are published and stable, which is what makes a day-by-day series possible. ' +
-				'Consistency is measured on these questions specifically.'
-		},
-		{
-			title: 'Questions chosen independently',
-			body:
-				'The panel of questions and models is chosen and run by the Internet Archive’s Ask Me Twice ' +
-				'project, so no one running this register picked the questions a model is judged on. The ' +
-				'daily panel narrowed from about thirty-seven models to ten to fifteen at the end of ' +
-				'October 2026; pairs that span a multi-day gap are kept out of the noise floor.'
-		},
-		{
-			title: 'A register of archived answers',
-			body:
-				'Every answer was generated and archived upstream on the day shown, and every one has a ' +
-				'ledger entry. The record stands independent of whoever runs this site, and any answer can ' +
-				'be checked against its day’s root from the compare page.'
-		}
-	];
 </script>
 
 <svelte:head>
@@ -228,15 +162,36 @@
 			{/if}
 		</Plate>
 
-		<Plate title="Scope" note="The design decisions that define what this register measures.">
-			<ol class="limits">
-				{#each SCOPE as item (item.title)}
-					<li>
-						<h3>{item.title}</h3>
-						<p>{item.body}</p>
-					</li>
-				{/each}
-			</ol>
+		<Plate
+			title="The data"
+			note="Every answer on this site comes from the Internet Archive's Ask Me Twice collection and is hashed into the ledger on the day it is read."
+		>
+			<dl class="facts">
+				<div>
+					<dt>Source</dt>
+					<dd>Internet Archive, Ask Me Twice</dd>
+				</div>
+				<div>
+					<dt>Cadence</dt>
+					<dd>One answer per question, per model, per day</dd>
+				</div>
+				<div>
+					<dt>Serving</dt>
+					<dd>OpenRouter; the host is recorded with every answer</dd>
+				</div>
+				<div>
+					<dt>Window</dt>
+					<dd>{longDay(index.span.first)} to {longDay(index.span.last)}</dd>
+				</div>
+				<div>
+					<dt>Questions</dt>
+					<dd>{fmtInt(Object.keys(index.questions).length)}</dd>
+				</div>
+				<div>
+					<dt>Models</dt>
+					<dd>{fmtInt(index.models.length)}</dd>
+				</div>
+			</dl>
 		</Plate>
 
 		<Plate
@@ -405,29 +360,6 @@
 		font-size: 0.66rem;
 		word-break: break-all;
 		color: var(--ink-2);
-	}
-
-	.limits {
-		margin: 0;
-		padding-left: 1.3rem;
-		display: grid;
-		gap: 1.2rem;
-	}
-
-	.limits h3 {
-		font-family: var(--font-mono);
-		font-size: 0.78rem;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
-		color: var(--ink);
-		margin-bottom: 0.35em;
-	}
-
-	.limits p {
-		margin: 0;
-		font-size: 0.9rem;
-		color: var(--ink-2);
-		max-width: 74ch;
 	}
 
 	.table-wrap {

@@ -36,26 +36,29 @@
 		color: string;
 	}
 
-	const rows = $derived.by<Row[]>(() => [
-		{
-			label: 'Same build, same host',
-			mean: decomposition.stable.mean,
-			n: decomposition.stable.n,
-			color: 'var(--c1)'
-		},
-		{
-			label: 'Same build, new host',
-			mean: decomposition.provider.mean,
-			n: decomposition.provider.n,
-			color: 'var(--c5)'
-		},
-		{
-			label: 'New build',
-			mean: decomposition.version.mean,
-			n: decomposition.version.n,
-			color: 'var(--c2)'
-		}
-	]);
+	// A cause with no observed pairs gets no row: an empty bar reads as a gap.
+	const rows = $derived.by<Row[]>(() =>
+		[
+			{
+				label: 'Same build, same host',
+				mean: decomposition.stable.mean,
+				n: decomposition.stable.n,
+				color: 'var(--c1)'
+			},
+			{
+				label: 'Same build, new host',
+				mean: decomposition.provider.mean,
+				n: decomposition.provider.n,
+				color: 'var(--c5)'
+			},
+			{
+				label: 'New build',
+				mean: decomposition.version.mean,
+				n: decomposition.version.n,
+				color: 'var(--c2)'
+			}
+		].filter((row) => row.n > 0 || row.label !== 'New build')
+	);
 
 	const xMax = $derived(Math.max(0.02, ...rows.map((row) => row.mean ?? 0)) * 1.3);
 
@@ -207,21 +210,23 @@
 				: `95% ${decomposition.provider_ratio_ci[0].toFixed(2)}–${decomposition.provider_ratio_ci[1].toFixed(2)}`}</span
 		>
 	</div>
-	<div class="ratio">
-		<span class="rk">rebuild effect</span>
-		<span class="rv" class:nil={decomposition.version_ratio === null}
-			>{decomposition.version_ratio === null
-				? EM_DASH
-				: fmtRatio(decomposition.version_ratio)}</span
-		>
-		<span class="ci" class:nil={decomposition.version_ratio_ci === null}
-			>{decomposition.version_ratio_ci === null
-				? decomposition.version_ratio === null
-					? ''
-					: 'no interval: too few pairs'
-				: `95% ${decomposition.version_ratio_ci[0].toFixed(2)}–${decomposition.version_ratio_ci[1].toFixed(2)}`}</span
-		>
-	</div>
+	{#if decomposition.version.n > 0}
+		<div class="ratio">
+			<span class="rk">rebuild effect</span>
+			<span class="rv" class:nil={decomposition.version_ratio === null}
+				>{decomposition.version_ratio === null
+					? EM_DASH
+					: fmtRatio(decomposition.version_ratio)}</span
+			>
+			<span class="ci" class:nil={decomposition.version_ratio_ci === null}
+				>{decomposition.version_ratio_ci === null
+					? decomposition.version_ratio === null
+						? ''
+						: 'no interval: too few pairs'
+					: `95% ${decomposition.version_ratio_ci[0].toFixed(2)}–${decomposition.version_ratio_ci[1].toFixed(2)}`}</span
+			>
+		</div>
+	{/if}
 </div>
 
 <style>

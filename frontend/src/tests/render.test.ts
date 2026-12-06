@@ -100,16 +100,28 @@ function fingerprint(over: Partial<ModelFingerprint> = {}): ModelFingerprint {
 }
 
 describe('Decomposition', () => {
-	it('renders an em dash, not a zero, for an unobserved stratum', () => {
+	it('omits an unobserved stratum rather than drawing it as zero', () => {
 		render(Decomposition, { decomposition: noRebuilds });
 
 		// The host effect is measured and shown as a ratio.
 		expect(screen.getByText('1.33×')).toBeTruthy();
 
-		// The rebuild effect is not measurable and must read as an em dash.
+		// With no rebuild observed there is no rebuild bar and no rebuild ratio.
+		expect(screen.queryByText('rebuild effect')).toBeNull();
+		expect(document.body.textContent).not.toContain('New build');
+	});
+
+	it('shows the rebuild effect once a rebuild is observed', () => {
+		render(Decomposition, {
+			decomposition: {
+				...noRebuilds,
+				version: { mean: 0.4, n: 12 },
+				version_ratio: 2.08
+			}
+		});
 		const rebuild = screen.getByText('rebuild effect').parentElement;
-		expect(rebuild?.textContent).toContain(EM_DASH);
-		expect(rebuild?.textContent).not.toContain('0.00');
+		expect(rebuild?.textContent).toContain('2.08×');
+		expect(document.body.textContent).toContain('New build');
 	});
 
 	it('says in words that no rebuild was observed', () => {
@@ -150,7 +162,7 @@ describe('Decomposition', () => {
 		const text = table?.textContent ?? '';
 		expect(text).toContain('0.192'); // stable mean
 		expect(text).toContain('0.256'); // provider mean
-		expect(text).toContain(EM_DASH); // version mean is null
+		expect(text).not.toContain('New build'); // unobserved, so no row
 		expect(text).toContain('baseline');
 	});
 });
@@ -191,7 +203,8 @@ describe('DriftTimeline', () => {
 		const body = document.body.textContent ?? '';
 		expect(body).toContain('Same build, same host');
 		expect(body).toMatch(/Host switch/);
-		expect(body).toMatch(/Model rebuild/);
+		// The rebuild entry appears only when a rebuild was observed.
+		expect(body).not.toMatch(/Model rebuild/);
 	});
 });
 

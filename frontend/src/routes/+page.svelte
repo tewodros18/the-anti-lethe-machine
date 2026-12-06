@@ -45,15 +45,20 @@
 						: 'host switch ÷ noise, pooled',
 				lead: true
 			},
-			{
-				label: 'Rebuild effect',
-				value:
-					index.decomposition.version_ratio === null
-						? EM_DASH
-						: fmtRatio(index.decomposition.version_ratio),
-				note: index.decomposition.version.n === 0 ? 'none observed' : 'rebuild ÷ noise',
-				lead: true
-			},
+			// The rebuild effect leads only once a rebuild has been observed.
+			...(index.decomposition.version.n > 0
+				? [
+						{
+							label: 'Rebuild effect',
+							value:
+								index.decomposition.version_ratio === null
+									? EM_DASH
+									: fmtRatio(index.decomposition.version_ratio),
+							note: 'rebuild ÷ noise',
+							lead: true
+						}
+					]
+				: []),
 			{
 				label: 'Days',
 				value: fmtInt(index.span.days),

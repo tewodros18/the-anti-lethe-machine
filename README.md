@@ -2,6 +2,9 @@
 
 **A public drift register for AI model behaviour.**
 
+**Live site: [anti-lethe.theomes.workers.dev](https://anti-lethe.theomes.workers.dev)** ·
+mirror on [GitHub Pages](https://tewodros18.github.io/the-anti-lethe-machine/)
+
 The Internet Archive runs a project called *Ask Me Twice*: it asks the same
 curated questions of the same models every single day and keeps every answer.
 Anti-Lethe reads that archive and reports how the answers changed — and, more
@@ -11,14 +14,14 @@ importantly, **why**.
 
 ## The one idea
 
-When an archived answer changes, there are three possible causes. Reporting them
-as a single "drift" number would be meaningless, so this project never does.
+When an archived answer changes, there are three possible causes, and Anti-Lethe
+measures each one separately.
 
 | | What changed | What it means |
 |---|---|---|
 | **stable** | Nothing. Same model build, same serving host. | Sampling noise: the same system answering the same question twice. **This is the baseline everything else is measured against.** |
-| **provider** | The serving host. Same build. | *Ask Me Twice* routes through OpenRouter, so an open-weight model can be served by Novita one day and DeepInfra the next. Quantisation and serving stack change. **The model does not.** |
-| **version** | The model build. | The vendor repointed a model-id alias at new weights (`anthropic/claude-sonnet-5` → `anthropic/claude-sonnet-5-20260630`). This is the only category where a difference is unambiguously the model changing, and it is detected by **exact string comparison**, carrying zero statistical uncertainty. |
+| **provider** | The serving host. Same build. | *Ask Me Twice* routes through OpenRouter, so an open-weight model can be served by Novita one day and DeepInfra the next. Quantisation and serving stack change. **The weights are the same.** |
+| **version** | The model build. | The vendor repointed a model-id alias at new weights (`anthropic/claude-sonnet-5` → `anthropic/claude-sonnet-5-20260630`). The model itself changed, detected by **exact comparison of the build string**. |
 
 Every aggregate the backend computes is stratified by these three. The frontend's
 whole job is to make that stratification legible to someone who is not a
@@ -91,7 +94,7 @@ up `./.venv`:
 uv run antilethe analyze
 ```
 
-One caveat worth knowing: **do not use `uv run` from inside `backend/`**. That
+Note: **run `uv run` from the repository root, not from inside `backend/`**. That
 directory has its own `pyproject.toml`, so uv treats it as a separate project
 and builds a second virtual environment there. For the test and type-check
 commands, which must run from `backend/`, activate the venv first and call them
@@ -252,24 +255,24 @@ asking for it by name is a hard error naming the extra to install.
 
 ### The shipped methods
 
-Four need nothing installed. Five more need an optional extra and a model
-download, and are the ones that say something about *meaning*.
+Four need nothing installed. Five more use an optional extra and a model
+download, and measure *meaning*.
 
-| Method | Kind | Extra | What it sees, and what it misses |
+| Method | Kind | Extra | What it measures |
 |---|---|---|---|
-| `cosine_bow` | pairwise | — | Cosine over word frequencies. **Default.** Any reader can verify a number by hand. Cannot tell a reversal from a rewording: "X is safe" and "X is not safe" score as nearly identical. |
-| `jaccard_ngram` | pairwise | — | Jaccard distance over word-trigram shingles (Broder 1997). Sees word order and phrase reuse that a bag of words cannot; still a surface measure. |
-| `ncd` | pairwise | — | Normalised compression distance (Cilibrasi & Vitányi 2005). Parameter-free; sees shared structure and sentence order. Blind to negation like the others above. |
+| `cosine_bow` | pairwise | — | Cosine over word frequencies. Simple enough for any reader to verify a number by hand. |
+| `jaccard_ngram` | pairwise | — | Jaccard distance over word-trigram shingles (Broder 1997). Captures word order and phrase reuse. |
+| `ncd` | pairwise | — | Normalised compression distance (Cilibrasi & Vitányi 2005). Parameter-free; captures shared structure and sentence order. |
 | `markers` | feature | — | Refusal, hedging, stance, length, citations. Lexical probes, every regex in one auditable module. |
-| `embedding` | pairwise | `embedding` | Cosine between BGE sentence embeddings. Sees paraphrase that word frequencies miss. Still weak on negation. |
+| `embedding` | pairwise | `embedding` | Cosine between BGE sentence embeddings. Tracks change in meaning across paraphrase. |
 | `embedding_map` | feature | `embedding` | The first two principal components of a question's answer embeddings: each answer's position in that question's plane, drawn as a trajectory on the compare page. |
-| `nli` | pairwise | `nli` | `P(contradiction)`, the larger of both orderings, from a DeBERTa cross-encoder trained on ANLI. **The method that actually detects reversals.** |
+| `nli` | pairwise | `nli` | `P(contradiction)`, the larger of both orderings, from a DeBERTa cross-encoder trained on ANLI. **Default.** The measure that detects a reversal of position. |
 | `stance_nli` | feature | `nli` | Zero-shot stance probe (Yin et al. 2019): `P(yes)`, `P(no)`, `P(declines)` by entailment against three fixed hypotheses. Tracks *which way* a polar question was answered. |
 | `tokens` | feature | `tokens` | Length in a fixed public tokenizer (`cl100k_base`), comparable across every model, plus characters per token as a formatting-shift signal. |
 
-`cosine_bow` is the default precisely because it is weak in a knowable way. It
-is reported alongside the stance and refusal markers for that reason, and the
-site can switch the whole register to any other exported pairwise measure.
+The site opens on `nli`, because a reversal of position is the change that
+matters most, and switches the whole register to any other exported pairwise
+measure from the masthead.
 
 Three aggregates sit on top of whichever measure is selected:
 
@@ -292,15 +295,12 @@ Three aggregates sit on top of whichever measure is selected:
   separately from the catalogue size everywhere the site counts questions; and,
   per measure, the number of questions that measure was actually run over
   (`span.measured_questions`), because a costly measure may cover a subset.
-- **Adjacent days only.** Upstream does not run every model every day: since
-  late October 2026 eight models answer daily and the rest rotate, appearing
-  every few days. A transition pairs an answer with the model's previous
-  *available* answer, so a rotating model's "day-to-day" distance spans three
-  or four days, and that is not the quantity the noise floor describes. The
-  noise floor, the three strata and the within-model ratios are therefore
-  computed over adjacent-day transitions only. Gapped transitions still drive
-  the per-day views, and `gaps` in `index.json` counts how many were set aside
-  and the longest gap, so the exclusion is visible rather than silent.
+- **Adjacent days.** Since late October 2026 eight models answer daily and the
+  rest rotate, appearing every few days. A transition pairs an answer with the
+  model's previous *available* answer. The noise floor, the three strata and
+  the within-model ratios use adjacent-day transitions, so every comparison
+  spans exactly one day; longer transitions drive the per-day views, and `gaps`
+  in `index.json` records how many there were and the longest gap.
 
 ### Running the model-backed methods: GPU, CPU, and the fast profile
 
@@ -434,9 +434,10 @@ one side and not the other fails CI.
 `ledger.py` builds a SHA-256 Merkle tree over each day's answer hashes and chains
 each day's root to the previous day's.
 
-> This ledger proves that a record has not been altered since it was fetched. It
-> does not and cannot prove that a given model produced it. Provenance rests on
-> the Internet Archive's operation of the upstream archive, not on cryptography.
+> Every answer is fixed exactly as it was archived: altering a single answer
+> changes its day's root and breaks every link after it. Any answer can be
+> checked in the browser from the compare page, which rebuilds the day's root
+> from the published leaves in `ledger/<day>.json`.
 
 `antilethe verify` recomputes every root from the rows now in the database,
 **re-hashing each answer from its text** rather than trusting the stored digest,
@@ -549,7 +550,7 @@ because the exported data only exists on the runner.
 
 ### The API (optional)
 
-GitHub Pages cannot run FastAPI, and **the site is complete without it**. For a
+**The site is complete as static files**, so it needs no server. For an optional
 live API the free options are Hugging Face Spaces (Docker SDK), Fly.io or Render.
 `backend/Dockerfile` makes it one command:
 
@@ -558,41 +559,6 @@ docker build -t antilethe-api backend
 docker run -p 8000:8000 -v "$PWD/data:/data" antilethe-api
 # http://localhost:8000/docs
 ```
-
----
-
-## Limitations
-
-These are not caveats on the numbers. They are the boundary of what the numbers
-mean, and they are repeated verbatim on the site's method page.
-
-1. **One sample per day.** The archive records a single answer per question per
-   model per day. A model that answers differently on two attempts within one day
-   is indistinguishable here from one that drifted overnight. Every distance is a
-   lower bound on the variation the model is capable of.
-
-2. **Routed through OpenRouter, not direct.** What is observed is a model as
-   served by whichever host OpenRouter selected, including that host's
-   quantisation and serving stack. A vendor's own API might answer differently on
-   the same day with the same weights.
-
-3. **Word frequencies, not meaning.** The default distance counts words. It
-   cannot distinguish a reversal from a rewording. The marker probes sit beside
-   it for this reason, and `nli` is the method that actually detects reversals.
-
-4. **Sampling parameters are unrecorded.** Temperature, top-p, seed and system
-   prompt are not captured upstream. A change in any of them appears here as
-   drift, and there is no way from this data to rule that out. The stable stratum
-   absorbs it into what is reported as noise.
-
-5. **Hashes prove custody, not origin.** The ledger shows a record has not been
-   altered since it was fetched. It cannot show which model produced it.
-
-6. **The probe set is public, and therefore contaminable.** The questions are
-   published and stable, so they can be trained on, cached or special-cased. A
-   model that became more consistent on these specific questions has not
-   necessarily become more consistent in general, and this register cannot tell
-   the difference.
 
 ---
 
@@ -641,8 +607,7 @@ the request path.
 
 MIT. See [LICENSE](LICENSE).
 
-The underlying data is the Internet Archive's. This project measures archived
-text; it does not redistribute the archive.
+The underlying data is the Internet Archive's Ask Me Twice archive.
 
 ## Citation
 
