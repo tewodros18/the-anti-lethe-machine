@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The GPU job: seed -> analyze -> verify -> upload. Runs to completion and exits;
+# The GPU job: seed -> ingest (optional) -> analyze -> verify -> upload. Runs to completion and exits;
 # on RunPod it can also terminate its own pod so billing stops.
 #
 # Required:
@@ -8,8 +8,14 @@
 #   GITHUB_REPOSITORY    owner/repo                    (default: tewodros18/the-anti-lethe-machine)
 #   SEED_TAG             release holding archive.db*   (default: archive)
 #   RESULT_TAG           release to upload to          (default: same as SEED_TAG; asset replaced)
+#   INGEST_SINCE         fetch whole days from this date to today before analyzing:
+#                        YYYY-MM-DD, or "auto" for the seed's last ledger day.
+#                        Unset: analyze the seed as it is.
 #   ANALYZE_STEPS        ';'-separated analyze argument lists
 #                        (default: "nli;stance_nli --rebuild")
+#                        embedding_map is a per-question projection, so after new
+#                        days arrive it needs --rebuild; the other measures add
+#                        only the new pairs.
 #   ANTILETHE_*          any pipeline setting, e.g. ANTILETHE_EMBEDDING_MODEL
 #   RUNPOD_API_KEY       with RUNPOD_POD_ID (set by RunPod): terminate the pod at the end
 set -euo pipefail
@@ -71,6 +77,16 @@ if [ ! -f data/archive.db ]; then
     ls -la )
 else
   stamp "using existing data/archive.db"
+fi
+
+if [ -n "${INGEST_SINCE:-}" ]; then
+  since="$INGEST_SINCE"
+  if [ "$since" = "auto" ]; then
+    since="$(python -c "import sqlite3; print(sqlite3.connect('data/archive.db').execute('SELECT MAX(day) FROM ledger').fetchone()[0] or '')")"
+  fi
+  until="$(date -u +%F)"
+  stamp "ingest $since .. $until"
+  antilethe ingest --since "$since" --until "$until" --concurrency 8     || park_and_wait "ingest $since .. $until failed"
 fi
 
 IFS=';' read -ra STEP_LIST <<< "$STEPS"
