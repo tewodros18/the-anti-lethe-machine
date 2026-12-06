@@ -304,14 +304,18 @@ def _run_feature(
     for i, slug in enumerate(slugs, 1):
         rows = _rows_for_question(conn, slug)
         # Incremental, as for pairwise methods: an answer that already has
-        # features under this method and version is skipped.
+        # features under this method and version is skipped. The lookup starts
+        # from this question's answers and probes the features key for each,
+        # so it reads a few thousand index entries. Starting from the features
+        # side instead walks every row the method ever stored, millions of
+        # them, once per question.
         done = {
             str(r[0])
             for r in conn.execute(
-                "SELECT DISTINCT f.response_id FROM features f"
-                " JOIN responses r ON r.id = f.response_id"
-                " WHERE f.method = ? AND f.method_version = ? AND r.question_slug = ?",
-                (spec.name, spec.version, slug),
+                "SELECT r.id FROM responses r WHERE r.question_slug = ? AND EXISTS"
+                " (SELECT 1 FROM features f WHERE f.method = ? AND f.method_version = ?"
+                " AND f.response_id = r.id)",
+                (slug, spec.name, spec.version),
             )
         }
         pending_rows = [row for row in rows if row.id not in done]
